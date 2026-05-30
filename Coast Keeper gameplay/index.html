@@ -1,0 +1,5190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Coast Keeper</title>
+
+<style>
+html, body {
+    margin: 0;
+    overflow: hidden;
+    background: black;
+    font-family: Arial, sans-serif;
+}
+
+canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+}
+
+#menu {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+}
+
+#menu img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.menuButtons {
+    z-index: 10;
+    display: flex;
+    gap: 20px;
+    margin-top: 320px;
+}
+
+button {
+    padding: 18px 42px;
+    font-size: 28px;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    background: rgba(20,20,20,0.85);
+    color: white;
+}
+
+button:hover {
+    transform: scale(1.05);
+}
+
+#gameCanvas {
+    display: none;
+}
+</style>
+</head>
+
+<body>
+
+<div id="menu">
+    <img src="title.png">
+
+    <div class="menuButtons">
+        <button id="playBtn">PLAY</button>
+        <button id="quitBtn">QUIT</button>
+    </div>
+</div>
+
+<div id="endingText"
+style="
+position:absolute;
+bottom:80px;
+width:100%;
+text-align:center;
+font-size:42px;
+font-weight:bold;
+color:white;
+display:none;
+pointer-events:none;
+">
+THANK YOU FOR PLAYING
+</div>
+
+<canvas id="gameCanvas"></canvas>
+
+<script>
+let worldDarkness = 0;
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+const coastlingImg = new Image();
+coastlingImg.src = "coastling.png";
+
+const adultImg = new Image();
+adultImg.src = "adult.png";
+
+const adultRestImg = new Image();
+adultRestImg.src = "adultRest.png";
+
+const fishImg = new Image();
+fishImg.src = "fish.png";
+
+const crabImg = new Image();
+crabImg.src = "crab.png";
+
+const filterImg = new Image();
+filterImg.src = "filter.png";
+
+const clickerImg = new Image();
+clickerImg.src = "clicker.png";
+
+const clickerRestImg = new Image();
+clickerRestImg.src = "clickerRest.png";
+
+const coodaImg = new Image();
+coodaImg.src = "cooda.png";
+
+const jellyImg = new Image();
+jellyImg.src = "jelly.png";
+
+const swampTreeImg = new Image();
+swampTreeImg.src = "tree.png";
+
+const harpoonerImg = new Image();
+harpoonerImg.src = "harpooner.png";
+const harpoonerRestImg = new Image();
+harpoonerRestImg.src = "harpoonerRest.png";
+const tipImg = new Image();
+tipImg.src = "tip.png";
+const helmetImg = new Image();
+helmetImg.src = "helmet.png";
+const branch1Img = new Image();
+branch1Img.src = "branch1.png";
+const branch2Img = new Image();
+branch2Img.src = "branch2.png";
+
+const blueFlowerImg = new Image();
+blueFlowerImg.src = "blue.png";
+
+const violetFlowerImg = new Image();
+violetFlowerImg.src = "violet.png";
+
+const voomerLeftImg = new Image();
+voomerLeftImg.src = "voomerDown.png";
+
+const voomerRightImg = new Image();
+voomerRightImg.src = "voomerUp.png";
+
+const viperheadImg = new Image();
+viperheadImg.src = "viperhead.png";
+
+const grassImg = new Image();
+grassImg.src = "grass.png";
+
+const witheredGrassImg = new Image();
+witheredGrassImg.src = "witheredGrass.png";
+
+const bowlderImg = new Image();
+bowlderImg.src = "bowlder.png";
+
+const bigBowlderImg = new Image();
+bigBowlderImg.src = "bigBowlder.png";
+
+const brokenBoatImg = new Image();
+brokenBoatImg.src = "brokenBoat.png"
+
+const cumberkelpImg = new Image();
+cumberkelpImg.src = "cumberkelp.png";
+
+const playerFrontImg = new Image();
+playerFrontImg.src = "playerFront.png";
+
+const playerBackImg = new Image();
+playerBackImg.src = "playerBack.png";
+
+const hologramImg = new Image();
+hologramImg.src = "hologram.png";
+
+const hologramFlickerImg = new Image();
+hologramFlickerImg.src = "hologramFlicker.png";
+
+const labTerminalImg = new Image();
+labTerminalImg.src = "table.png";
+
+const jetskiFrontImg = new Image();
+jetskiFrontImg.src = "jetskiFront.png";
+
+const jetskiBackImg = new Image();
+jetskiBackImg.src = "jetskiBack.png";
+
+const jetskiEmptyImg = new Image();
+jetskiEmptyImg.src = "jetski.png";
+
+const hagfishHeadImg = new Image();
+hagfishHeadImg.src = "hagfishHead.png";
+
+const hagfishBodyImg = new Image();
+hagfishBodyImg.src = "hagfishBody.png";
+
+const bgMusic = new Audio("music.mp3");
+const darkMusic = new Audio("dark.mp3");
+const seaMusic = new Audio("sea.mp3");
+const swampMusic = new Audio("swamp.mp3");
+
+darkMusic.loop = true;
+seaMusic.loop = true;
+swampMusic.loop = true;
+
+darkMusic.volume = 0.6;
+seaMusic.volume = 0.6;
+swampMusic.volume = 0.6;
+
+function updateBiomeMusic() {
+    const tile = getTileAt(player.x, player.y);
+    const inOcean = (
+        tile === WATER &&
+        player.x > MAP_W * TILE * 0.65
+    );
+    const inSwamp = (
+        tile === SWAMP_LAND ||
+        tile === SWAMP_WATER ||
+        tile === QUICKSAND
+    );
+
+    if (tile === SHADOWLAND) {
+        if (seaMusic && !seaMusic.paused) seaMusic.pause();
+        if (bgMusic && !bgMusic.paused) bgMusic.pause();
+        if (swampMusic && !swampMusic.paused) swampMusic.pause();
+
+        if (darkMusic.paused) {
+            darkMusic.play().catch(()=>{});
+        }
+    }
+    else if (inSwamp) {
+        if (darkMusic && !darkMusic.paused) darkMusic.pause();
+        if (seaMusic && !seaMusic.paused) seaMusic.pause();
+        if (bgMusic && !bgMusic.paused) bgMusic.pause();
+
+        if (swampMusic.paused) {
+            swampMusic.play().catch(()=>{});
+        }
+    }
+    else if (inOcean) {
+        if (darkMusic && !darkMusic.paused) darkMusic.pause();
+        if (bgMusic && !bgMusic.paused) bgMusic.pause();
+        if (swampMusic && !swampMusic.paused) swampMusic.pause();
+
+        if (seaMusic.paused) {
+            seaMusic.play().catch(()=>{});
+        }
+    }
+    else {
+        if (darkMusic && !darkMusic.paused) darkMusic.pause();
+        if (seaMusic && !seaMusic.paused) seaMusic.pause();
+        if (swampMusic && !swampMusic.paused) swampMusic.pause();
+
+        if (bgMusic.paused) {
+            bgMusic.play().catch(()=>{});
+        }
+    }
+}
+
+
+const takeDamageSound = new Audio("takeDamage.mp3");
+takeDamageSound.volume = 0.6;
+
+const stormMusic = new Audio("storm.mp3");
+stormMusic.loop = true;
+stormMusic.volume = 0.75;
+
+const hitSound = new Audio("hit.mp3");
+hitSound.volume = 0.5;
+
+// ── Whale Rifle ───────────────────────────────────────────────────────
+let voomerKilled = false;
+
+// ── Cumberkelp kill tracking & Void Hagfish boss ──────────────────────
+let cumberkelpKills = 0;
+//SPEED KILL CUMBERKELP correct is 50
+const CUMBERKELP_KILLS_FOR_BOSS = 50;
+let voidHagfishActive = false;
+let voidHagfishTimer = 0;          // countdown: how many seconds player has survived
+const HAGFISH_SURVIVE_SECONDS = 60;
+const HAGFISH_CHARGE_SECONDS  = 12; // each charge phase lasts 5s
+const HAGFISH_SEGMENTS = 20;
+const HAGFISH_SEG_SIZE = 120;       // 3 tiles * 40px = 120px
+const HAGFISH_SPEED = 22;           // pixels per frame while charging
+let hagfishChargeTimer = 0;         // frames remaining in current charge
+let hagfishCharging = false;
+let hagfishSurviveFrames = 0;       // frames survived without dying
+
+// Hagfish segment positions: [0] = head, [1..20] = body
+const hagfish = {
+    segments: [],  // each: { x, y }
+    chargeDirX: 0,
+    chargeDirY: 0,
+    damageCooldown: 0,
+    active: false
+};
+
+function spawnVoidHagfish() {
+    voidHagfishActive = true;
+    hagfishSurviveFrames = 0;
+    hagfishChargeTimer = 0;
+    hagfishCharging = false;
+    hagfish.active = true;
+    hagfish.damageCooldown = 0;
+    // spawn at world center
+    const cx = (MAP_W / 2) * TILE;
+    const cy = (MAP_H / 2) * TILE;
+    hagfish.segments = [];
+    for(let i = 0; i <= HAGFISH_SEGMENTS; i++) {
+        hagfish.segments.push({ x: cx - i * HAGFISH_SEG_SIZE, y: cy });
+    }
+    hagfish.chargeDirX = 0;
+    hagfish.chargeDirY = 0;
+}
+const whaleRifleImg = new Image();
+whaleRifleImg.src = "whaleRifle.png";
+let whaleRifleCollected = false;
+let whaleRifleCooldown  = 0;
+const playerWhaleBullets = [];
+// spawned in hardmode: 2 tiles right of lighthouse center
+const whaleRifle = {
+    x: 8140,   // (LIGHTHOUSE.cx + 2) * TILE + TILE/2
+    y: 11260,  // LIGHTHOUSE.cy * TILE + TILE/2
+    collected: false,
+    visible: false
+};
+
+// ── Weapons ───────────────────────────────────────────────────────────
+const harpoonGunImg = new Image();
+harpoonGunImg.src = "harpoon.png";
+const tridentImg = new Image();
+tridentImg.src = "trident.png";
+
+let selectedWeapon = 1;       // 1 = harpoon gun, 2 = trident
+let weaponsUnlocked = false;
+
+// harpoon gun: 1.5 shots/s = every 40 frames
+let harpoonGunCooldown = 0;
+const playerHarpoons = [];    // separate from enemy harpoons
+
+// trident: 1 hit/s = every 60 frames, 2 tiles forward x 1 tile wide
+let tridentCooldown  = 0;
+let tridentAttacking = false; // true while space held
+
+// ── Enemy Respawn Queue ────────────────────────────────────────────────
+const respawnQueue = []; // { timer, type, x, y, data }
+
+// ── Plasma Storm ─────────────────────────────────────────────────────
+let stormActive    = false;
+let stormTimer     = 0;
+let hardMode       = false;
+let stormStarted   = false;
+
+const lightningStrikes          = [];
+//FIVE SECOND STORM TEST correct is 120 seconds
+const STORM_DURATION_FRAMES     = 120 * 60;
+const TELEGRAPH_FRAMES          = 30;   // 0.5s
+const BOLT_FRAMES               = 8;
+const LIGHTNING_DAMAGE          = 50;
+const LIGHTNING_HIT_RADIUS      = 30; // ~0.6 * TILE(40)
+const MAX_SIMULTANEOUS_TELEGRAPHS = 8;
+const STRIKE_CHANCE_PER_FRAME   = 0.1 / 60;
+
+bgMusic.loop = true;
+bgMusic.volume = 0.5;
+
+let playerFacing = "front";
+
+const VIEW_W = 1280;
+const VIEW_H = 720;
+
+canvas.width = VIEW_W;
+canvas.height = VIEW_H;
+
+const WORLD_OFFSET = 80;
+const TILE = 40;
+const MAP_W = 320;
+const MAP_H = 320;
+
+
+const LAND = 0;
+const WATER = 1;
+const ROCK = 2;
+
+const GRASS = 3;
+const SAND = 4;
+const WALL = 5;
+const FLOOR = 6;
+const SHADOWLAND = 7;
+
+const SANCTUARY_WALL = 8;
+const SANCTUARY_FLOOR = 9;
+const LIGHTHOUSE_FLOOR = 10;
+const BOARDWALK     = 11;
+const SWAMP_LAND    = 12;
+const SWAMP_WATER   = 13;
+const QUICKSAND     = 14;
+
+const LIGHTHOUSE = {
+    cx: Math.floor(MAP_W * 0.63),
+    cy: Math.floor(MAP_H * 0.88),
+    radius: 3
+};
+
+let lighthouseAngle = 0;
+let quicksandTimer = 0;       // seconds in quicksand
+let quicksandSink  = 0;       // 0..1 sink progress
+
+const building = {
+    x: 48 + WORLD_OFFSET,
+    y: 48 + WORLD_OFFSET,
+    w: 26,
+    h: 18
+};
+
+let waterBootsCollected = false;
+
+const waterBootsImg = new Image();
+waterBootsImg.src = "waterboots.png";
+
+const waterBoots = {
+    x: (building.x + building.w - 5) * TILE,
+    y: (building.y + 9) * TILE,
+    collected: false
+};
+
+let flippersCollected = false;
+
+const flipperImg = new Image();
+flipperImg.src = "flipper.png";
+
+const backpackImg = new Image();
+backpackImg.src = "backpack.png";
+let backpackCollected = false;
+
+const binocularsImg = new Image();
+binocularsImg.src = "binoculars.png";
+let binocularsCollected = false;
+let helmetCollected = false;
+
+const helicopterImg = new Image();
+helicopterImg.src = "helicopter.png";
+let endingTriggered = false;
+
+const world = [];
+
+for(let y=0;y<MAP_H;y++) {
+
+    world[y] = [];
+
+    for(let x=0;x<MAP_W;x++) {
+
+        let tile;
+        const shadowRadius = 150;
+
+        const dxShadow = x;
+        const dyShadow = (MAP_H - 1) - y;
+
+        const inShadowBiome = Math.hypot(dxShadow, dyShadow) < shadowRadius;
+        const shadowEdgeRiver =
+        Math.abs(
+        Math.hypot(dxShadow, dyShadow)
+        - shadowRadius
+        ) < 3;
+
+        // swamp: arc boundary - ellipse in top-left corner of land
+        // ellipse center at (0, 0), semi-axes: rx = half land width, ry = 25% map height
+        const swampRx = MAP_W * 0.65 * 0.5; // horizontal radius = half land width
+        const swampRy = MAP_H * 0.25;        // vertical radius = 25% map height
+        const swampMaxX = Math.floor(swampRx);
+        const swampMaxY = Math.floor(swampRy);
+        // arc: top-left ellipse corner (origin at top-left of map)
+        const inSwamp = !inShadowBiome &&
+            (x / swampRx) * (x / swampRx) + (y / swampRy) * (y / swampRy) < 1.0;
+
+        if(inShadowBiome) {
+        tile = SHADOWLAND;
+        }
+        else if(inSwamp) {
+        // unified coastline equations (needed for rivers in swamp too)
+        const oceanEdge = Math.floor(MAP_W * 0.65);
+        const river0 =
+            Math.sin(y * 0.04) * 12 +
+            Math.sin(y * 0.011) * 7 +
+            MAP_W * 0.10;
+        const river1 =
+            Math.sin(y * 0.05) * 10 +
+            Math.sin(y * 0.013) * 6 +
+            MAP_W * 0.22;
+
+        // swamp ponds: noisy water patches — more frequent
+        const swampNoise =
+            Math.sin(x * 0.31 + y * 0.17) * 4 +
+            Math.sin(x * 0.13 - y * 0.29) * 3 +
+            Math.sin(x * 0.07 + y * 0.23) * 2;
+
+        if(
+            Math.abs(x - river0) < 3 ||
+            Math.abs(x - river1) < 2 ||
+            (swampNoise > 2.2 && Math.random() < 0.85)
+        ) {
+            tile = SWAMP_WATER;
+        } else {
+            // brown quicksand patches — noisy blobs on swamp land
+            const qNoise =
+                Math.sin(x * 0.19 + y * 0.27) * 3 +
+                Math.sin(x * 0.41 - y * 0.11) * 2 +
+                Math.sin(x * 0.07 + y * 0.37) * 2;
+            if(qNoise > 0.5 && Math.random() < 1.0) {
+                tile = QUICKSAND;
+            } else {
+                tile = SWAMP_LAND;
+            }
+        }
+        }
+        else {
+        // existing coastline generation code
+
+        // unified coastline
+        const oceanEdge = Math.floor(MAP_W * 0.65);
+
+        const river0 =
+        Math.sin(y * 0.04) * 12 +
+        Math.sin(y * 0.011) * 7 +
+        MAP_W * 0.10;
+
+        // unified river equations
+        const river1 =
+            Math.sin(y * 0.05) * 10 +
+            Math.sin(y * 0.013) * 6 +
+            MAP_W * 0.22;
+
+        const centerPull =
+        Math.sin((y / MAP_H) * Math.PI) * 28;
+
+        const river2 =
+        Math.sin(y * 0.03) * 8 +
+        Math.sin(y * 0.02) * 5 +
+        MAP_W * 0.45 -
+        centerPull;
+
+        const river3 =
+            Math.sin(y * 0.08) * 6 +
+            MAP_W * 0.58;
+
+        // giant east ocean
+        if(x > oceanEdge) {
+
+            tile = WATER;
+
+        }
+        // rivers
+        else if(
+            shadowEdgeRiver ||
+            Math.abs(x - river0) < 3 ||   // wider left river
+            Math.abs(x - river1) < 2 ||
+            Math.abs(x - river2) < 2 ||
+            Math.abs(x - river3) < 2
+            ) {
+            tile = WATER;
+
+        }
+        else {
+
+            // beach strip
+            if(
+                x >= oceanEdge - 4 &&
+                x <= oceanEdge
+            ) {
+
+                tile = SAND;
+
+            } else {
+
+                tile = LAND;
+
+                const r = Math.random();
+
+                if(r < 0.04)
+                    tile = ROCK;
+                else if(r < 0.12)
+                    tile = GRASS;
+            }
+        }
+
+        
+    }
+    world[y][x] = tile;
+    }
+}
+
+// ── BOARDWALK ─────────────────────────────────────────────────────────────
+// Runs leftward from just left of the lighthouse to just right of river0
+// river0 at lighthouse cy: sin(cy*0.04)*12 + sin(cy*0.011)*7 + MAP_W*0.10
+{
+    const lcy = LIGHTHOUSE.cy;
+    const lcx = LIGHTHOUSE.cx;
+
+    // target x: right edge of river0 at this y row + 3 tiles buffer
+    const river0AtY = Math.sin(lcy * 0.04) * 12 + Math.sin(lcy * 0.011) * 7 + MAP_W * 0.10;
+    const boardwalkEndX = Math.floor(river0AtY) + 3;
+
+    // start just left of lighthouse
+    const boardwalkStartX = lcx - LIGHTHOUSE.radius - 2;
+
+    for(let bx = boardwalkEndX; bx <= boardwalkStartX; bx++) {
+        // slight curve using sin
+        const curve = Math.round(Math.sin(bx * 0.07) * 2.5 + Math.sin(bx * 0.03) * 1.5);
+        const centerY = lcy + curve;
+
+        for(let w = -1; w <= 1; w++) {
+            const by = centerY + w;
+            if(by < 0 || by >= MAP_H) continue;
+            // don't overwrite lighthouse, shadowland, or wall tiles
+            if(world[by][bx] === LIGHTHOUSE_FLOOR) continue;
+            if(world[by][bx] === SHADOWLAND) continue;
+            if(world[by][bx] === WALL) continue;
+            world[by][bx] = BOARDWALK;
+        }
+    }
+}
+// survival mode
+
+
+const player = {
+    x: (MAP_W / 2) * TILE,
+    y: (MAP_H / 2) * TILE,
+    size: 18,
+
+    hp: 100,
+    maxHp: 100,
+    food: 100,
+    water: 100,
+    speed: 2.6
+};
+
+
+// playtest or creative-mode-like
+
+/*
+const player = {
+    x: (MAP_W / 2) * TILE,
+    y: (MAP_H / 2) * TILE,
+    size: 18,
+
+    hp: 1000,
+    maxHp: 100,
+    food: 1000,
+    water: 1000,
+    speed: 10
+};
+*/
+
+const coastlings = [];
+for(let i=0;i<50;i++) {
+
+    let sx, sy;
+
+    while(true) {
+
+    sx = Math.random() * MAP_W * TILE;
+    sy = Math.random() * MAP_H * TILE;
+
+    const tx = Math.floor(sx / TILE);
+    const ty = Math.floor(sy / TILE);
+
+    // retry if inside building
+    if(
+        tx >= building.x &&
+        tx < building.x + building.w &&
+        ty >= building.y &&
+        ty < building.y + building.h
+    ) {
+        continue;
+    }
+
+    break;
+    }
+
+
+    coastlings.push({
+        x: sx,
+        y: sy,
+        speed: 1.4,
+        damageCooldown: 0,
+        facing: 1,
+        hp: 200
+    });
+}
+
+const adultCoastlings = [];
+for(let i=0;i<10;i++) {
+    let sx, sy;
+
+    while(true) {
+
+    // pick a random position inside the outer 15% border ring
+    const edge = 0.15;
+    let tx, ty;
+
+    // randomly pick which edge zone: left, right, top, bottom
+    const zone = Math.floor(Math.random() * 4);
+
+    if(zone === 0) {
+        // left 15%
+        tx = Math.floor(Math.random() * MAP_W * edge);
+        ty = Math.floor(Math.random() * MAP_H);
+    } else if(zone === 1) {
+        // right 15%
+        tx = Math.floor(MAP_W * (1 - edge) + Math.random() * MAP_W * edge);
+        ty = Math.floor(Math.random() * MAP_H);
+    } else if(zone === 2) {
+        // top 15%
+        tx = Math.floor(Math.random() * MAP_W);
+        ty = Math.floor(Math.random() * MAP_H * edge);
+    } else {
+        // bottom 15%
+        tx = Math.floor(Math.random() * MAP_W);
+        ty = Math.floor(MAP_H * (1 - edge) + Math.random() * MAP_H * edge);
+    }
+
+    sx = tx * TILE + TILE / 2;
+    sy = ty * TILE + TILE / 2;
+
+    // retry if inside building
+    if(
+        tx >= building.x &&
+        tx < building.x + building.w &&
+        ty >= building.y &&
+        ty < building.y + building.h
+    ) {
+        continue;
+    }
+
+    // retry if on a wall tile
+    if(getTileAt(sx, sy) === WALL) continue;
+
+    break;
+    }
+
+    adultCoastlings.push({
+        x: sx,
+        y: sy,
+        speed: 3,
+        damageCooldown: 0,
+        facing: 1,
+        aggroed: false,
+        hp: 500
+    });
+}
+
+const fishes = [];
+for(let i=0;i<240;i++) {
+
+    let fx, fy;
+
+    while(true) {
+
+        fx = Math.random() * MAP_W * TILE;
+        fy = Math.random() * MAP_H * TILE;
+
+        if(getTileAt(fx, fy) === WATER)
+            break;
+    }
+
+    fishes.push({
+        x: fx,
+        y: fy,
+        dirX: Math.random() < 0.5 ? -1 : 1,
+        dirY: Math.random() * 2 - 1,
+        speed: 1.2
+    });
+}
+
+
+const clickers = [];
+for(let i=0;i<24;i++) {
+
+    let cx, cy;
+
+    while(true) {
+
+        cx = Math.random() * MAP_W * TILE;
+        cy = Math.random() * MAP_H * TILE;
+
+        // ONLY ocean area
+        if(
+            getTileAt(cx, cy) === WATER &&
+            cx > MAP_W * TILE * 0.65
+        ) {
+            break;
+        }
+    }
+
+    clickers.push({
+        x: cx,
+        y: cy,
+        dirX: Math.random() < 0.5 ? -1 : 1,
+        dirY: Math.random() * 2 - 1,
+        speed: 2.2,
+        damageCooldown: 0,
+        flipTimer: Math.random()*60,
+        currentSprite: clickerImg,
+        hp: 400
+    });
+}
+
+const coodas = [];
+
+const packCenterX =
+    MAP_W * TILE * 0.825;
+
+const packCenterY =
+    MAP_H * TILE * 0.25;
+
+for(let i = 0; i < 13; i++) {
+
+    coodas.push({
+
+        x: packCenterX + (Math.random() - 0.5) * 200,
+        y: packCenterY + (Math.random() - 0.5) * 200,
+
+        dirX: Math.random() < 0.5 ? -1 : 1,
+        dirY: Math.random() * 2 - 1,
+
+        speed: 3.8,
+
+        damageCooldown: 0,
+        hp: 400
+    });
+}
+
+const jellies = [];
+for(let i=0;i<17;i++) {
+
+    let jx, jy;
+
+    while(true) {
+
+        jx = Math.random() * MAP_W * TILE;
+        jy = Math.random() * MAP_H * TILE;
+
+        // ONLY ocean area
+        if(
+            getTileAt(jx, jy) === WATER &&
+            jx > MAP_W * TILE * 0.65
+        ) {
+            break;
+        }
+    }
+
+    jellies.push({
+        x: jx,
+        y: jy,
+        dirX: Math.random() < 0.5 ? -1 : 1,
+        dirY: Math.random() * 2 - 1,
+
+        speed: 0.7, // much slower
+
+        damageCooldown: 0,
+
+        pulseTimer: Math.random() * 60
+    });
+}
+
+const voomer = {
+    x: MAP_W * TILE * 0.86,
+    y: MAP_H * TILE * 0.68,
+
+    speed: 5.8,
+
+    damageCooldown: 0,
+
+    facing: 1,
+
+    flipTimer: 0,
+
+    currentSprite: voomerLeftImg,
+
+    hp: 8000
+};
+
+const viperAttackEffects = [];
+const viperheads = [];
+
+for(let i = 0; i < 5; i++) {
+
+    let vx, vy;
+
+    while(true) {
+
+        const tx = Math.floor(Math.random() * MAP_W);
+        const ty = Math.floor(Math.random() * MAP_H);
+
+        if(world[ty][tx] === SHADOWLAND) {
+
+            vx = tx * TILE + TILE/2;
+            vy = ty * TILE + TILE/2;
+            break;
+        }
+    }
+
+    viperheads.push({
+        x: vx,
+        y: vy,
+
+        speed: 2.2,
+
+        facing: 1,
+
+        attackCooldown: 0,
+        aggroed: false,
+        hp: 1000
+    });
+}
+
+
+const crabs = [];
+
+for(let i=0;i<10;i++) {
+
+    let cx, cy;
+
+    while(true) {
+
+        cx = Math.random() * MAP_W * TILE;
+        cy = Math.random() * MAP_H * TILE;
+
+        // cannot spawn inside walls
+        if(getTileAt(cx, cy) !== WALL)
+            break;
+    }
+
+    crabs.push({
+
+        centerX: cx,
+        centerY: cy,
+
+        x: cx,
+        y: cy,
+
+        angle: Math.random() * Math.PI * 2,
+
+        radius: 70 + Math.random() * 60,
+
+        speed: 0.045 + Math.random() * 0.02,
+
+        collected: false
+    });
+}
+
+const filters = [];
+// place filters ONLY on land touching water
+for(let y=1;y<MAP_H-1;y++) {
+    for(let x=1;x<MAP_W-1;x++) {
+        if(
+            x >= building.x &&
+            x < building.x + building.w &&
+            y >= building.y &&
+            y < building.y + building.h
+        ) {
+            continue;
+        }
+
+        // only on mainland near ocean edge
+        if(world[y][x] !== LAND &&
+        world[y][x] !== SHADOWLAND)
+            continue;
+
+        // random sparse placement
+        if(Math.random() > 0.007)
+            continue;
+
+        let touchingWater = false;
+        let touchingOcean = false;
+
+        for(let oy=-1;oy<=1;oy++) {
+            for(let ox=-1;ox<=1;ox++) {
+
+                if(world[y+oy][x+ox] === WATER) {
+
+                    touchingWater = true;
+
+                    // ONLY right-side ocean
+                    if(x > MAP_W * 0.60)
+                        touchingOcean = true;
+                }
+            }
+        }
+
+        if(touchingWater && !touchingOcean) {
+
+            filters.push({
+                x: x * TILE + TILE/2,
+                y: y * TILE + TILE/2
+            });
+        }
+    }
+}
+
+const sceneryGrass = [];
+const witheredGrass = [];
+const bowlders = [];
+const bigBowlders = [];
+const cumberkelps = [];
+const brokenBoats = [];
+const riverFlowers = [];
+const swampTrees = [];
+const beachBranches = [];
+
+for(let y=0;y<MAP_H;y++) {
+    for(let x=0;x<MAP_W;x++) {
+                // prevent scenery spawning inside building
+        if(
+            x >= building.x &&
+            x < building.x + building.w &&
+            y >= building.y &&
+            y < building.y + building.h
+        ) {
+            continue;
+        }
+
+        // prevent scenery spawning inside lighthouse
+        if(Math.hypot(x - LIGHTHOUSE.cx, y - LIGHTHOUSE.cy) <= LIGHTHOUSE.radius + 1) continue;
+
+        // ONLY LAND or SHADOWLAND (not swamp, not boardwalk)
+        if(world[y][x] !== LAND &&
+        world[y][x] !== SHADOWLAND)
+            continue;
+
+        // no scenery in swamp or boardwalk
+        if(world[y][x] === SWAMP_LAND || world[y][x] === BOARDWALK) continue;
+
+        // exact center of tile
+        const px = x * TILE + TILE/2;
+        const py = y * TILE + TILE/2;
+
+        // grass
+        if(
+        world[y][x] !== SHADOWLAND &&
+        Math.random() < 0.16
+        ) {
+            sceneryGrass.push({
+                x: px,
+                y: py
+            });
+        }
+
+        if(
+        world[y][x] === SHADOWLAND &&
+        Math.random() < 0.16
+        ) {
+        witheredGrass.push({
+        x: px,
+        y: py
+        });
+        }
+
+        // normal bowlders
+        if(
+        world[y][x] !== SHADOWLAND &&
+        Math.random() < 0.013
+        ) { 
+            bowlders.push({
+                x: px,
+                y: py,
+                size: 52
+            });
+        }
+
+        // big bowlders
+        if(
+        world[y][x] !== SHADOWLAND &&
+        Math.random() < 0.006
+        ) {
+            bigBowlders.push({
+                x: px,
+                y: py,
+                size: 140
+            });
+        }
+
+        // cumberkelps
+        const biomeTile = world[y][x];
+
+        const cumberChance =
+        biomeTile === SHADOWLAND
+        ? 0.04
+        : 0.005;
+
+        if(Math.random() < cumberChance) {
+            cumberkelps.push({
+                x: px,
+                y: py,
+                damageCooldown: 0,
+                flipTimer: Math.random() * 60,
+                hp: 150
+            });
+        }
+
+        // broken boats
+        if(Math.random() < 0.0015) {
+            brokenBoats.push({
+                x: px,
+                y: py,
+                size: 130
+            });
+        }
+
+        
+    }
+}
+
+// swamp trees on SWAMP_LAND tiles
+for(let y = 0; y < MAP_H; y++) {
+    for(let x = 0; x < MAP_W; x++) {
+        if(world[y][x] !== SWAMP_LAND) continue;
+        if(Math.random() > 0.045) continue; // frequent but not wall-to-wall
+        swampTrees.push({
+            x: x * TILE + TILE / 2,
+            y: y * TILE + TILE / 2
+        });
+    }
+}
+
+// beach branches: right of swamp (swampMaxX to oceanEdge-4), top 25%
+{
+    const swampMaxX = Math.floor(MAP_W * 0.65 * 0.5);
+    const oceanEdgeTileB = Math.floor(MAP_W * 0.65) - 4;
+    const swampMaxY = Math.floor(MAP_H * 0.25);
+    for(let y = 0; y < swampMaxY; y++) {
+        for(let x = swampMaxX; x < oceanEdgeTileB; x++) {
+            if(world[y][x] !== LAND && world[y][x] !== SAND) continue;
+            if(Math.random() > 0.022) continue;
+            beachBranches.push({
+                x: x * TILE + TILE / 2,
+                y: y * TILE + TILE / 2,
+                type: Math.random() < 0.5 ? 1 : 2,
+                angle: Math.random() * Math.PI * 2,
+                size: 38 + Math.random() * 24
+            });
+        }
+    }
+}
+
+// scatter river flowers on WATER tiles that are NOT ocean (x < oceanEdge)
+const oceanEdgeTile = Math.floor(MAP_W * 0.65);
+for(let y = 0; y < MAP_H; y++) {
+    for(let x = 0; x < MAP_W; x++) {
+        if(world[y][x] !== WATER) continue;
+        if(x >= oceanEdgeTile) continue; // ocean only, skip
+        if(world[y][x] === SWAMP_WATER) continue; // no flowers in swamp
+        if(Math.random() > 0.018) continue; // sparse
+        riverFlowers.push({
+            x: x * TILE + TILE / 2,
+            y: y * TILE + TILE / 2,
+            type: Math.random() < 0.5 ? "blue" : "violet",
+            pulse: Math.random() * Math.PI * 2
+        });
+    }
+}
+movePlayerToSafeSpot();
+
+const keys = {};
+let isDead = false;
+let isPaused = false;
+let fishFoodCooldown = 0;
+let survivalScore = 0;
+let scoreBoosted = false;
+let finalScore = 0;
+let hudScale = 1;
+
+window.addEventListener("keydown", e=>{
+
+    const key = e.key.toLowerCase();
+
+    keys[key] = true;
+    keys[e.code] = true;
+
+    if(e.code === "Space") e.preventDefault();
+
+    if(isDead && key === "r") {
+        respawnPlayer();
+    }
+
+    if(!isDead && (key === "escape" || key === "p")) {
+        isPaused = !isPaused;
+        if(isPaused) {
+            // pause all music
+            [bgMusic, darkMusic, seaMusic, swampMusic, stormMusic].forEach(m => { if(m && !m.paused) { m._pausedByGame = true; m.pause(); } });
+        } else {
+            // resume whichever music was playing
+            [bgMusic, darkMusic, seaMusic, swampMusic, stormMusic].forEach(m => { if(m && m._pausedByGame) { m._pausedByGame = false; m.play().catch(()=>{}); } });
+        }
+    }
+});
+
+window.addEventListener("keyup", e=>{
+    keys[e.key.toLowerCase()] = false;
+    keys[e.code] = false;
+});
+
+function drawUpgradeIcons() {
+
+    const size = 56;
+
+    const startX = 22;
+    const startY = 250;
+
+    // Boots
+    if(waterBootsCollected) {
+
+        ctx.drawImage(
+            waterBootsImg,
+            startX,
+            startY,
+            size,
+            size
+        );
+    }
+
+    // Flippers
+    if(flippersCollected) {
+
+        ctx.drawImage(
+            flipperImg,
+            startX,
+            startY + 65,
+            size,
+            size
+        );
+    }
+
+    // Backpack
+    if(backpackCollected) {
+
+        ctx.drawImage(
+            backpackImg,
+            startX,
+            startY + 130,
+            size,
+            size
+        );
+    }
+
+    if(binocularsCollected) {
+
+    ctx.drawImage(
+        binocularsImg,
+        startX,
+        startY + 195,
+        size,
+        size
+    );
+    }
+
+    if(helmetCollected) {
+        ctx.drawImage(
+            helmetImg,
+            startX,
+            startY + 260,
+            size,
+            size
+        );
+    }
+
+    if(whaleRifleCollected) {
+        ctx.drawImage(
+            whaleRifleImg,
+            startX,
+            startY + 325,
+            size,
+            size
+        );
+    }
+}
+
+function getTileAt(px, py) {
+
+    const tx = Math.floor(px / TILE);
+    const ty = Math.floor(py / TILE);
+
+    if(tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H)
+        return LAND;
+
+    return world[ty][tx];
+}
+
+function playerInSanctuary() {
+    return getTileAt(player.x, player.y) === SANCTUARY_FLOOR;
+}
+
+const OCEAN_SANCTUARY = {
+    cx: Math.floor(MAP_W * 0.825), // dead center of ocean biome
+    cy: Math.floor(MAP_H * 0.5),
+    radius: 3 // diameter 7 tiles
+};
+
+function makeOceanSanctuary() {
+
+    const cx = OCEAN_SANCTUARY.cx;
+    const cy = OCEAN_SANCTUARY.cy;
+    const r = OCEAN_SANCTUARY.radius;
+
+    for(let y = cy - r - 1; y <= cy + r + 1; y++) {
+        for(let x = cx - r - 1; x <= cx + r + 1; x++) {
+
+            if(
+                x < 0 || y < 0 ||
+                x >= MAP_W || y >= MAP_H
+            ) continue;
+
+            const dist = Math.hypot(x - cx, y - cy);
+
+            if(dist <= r) {
+                world[y][x] = SANCTUARY_FLOOR;
+            }
+            else if(dist <= r + 1) {
+                world[y][x] = SANCTUARY_WALL;
+            }
+        }
+    }
+
+    // four 1-tile entrances
+
+    world[cy - r - 1][cx] = SANCTUARY_FLOOR;
+    world[cy + r + 1][cx] = SANCTUARY_FLOOR;
+    world[cy][cx - r - 1] = SANCTUARY_FLOOR;
+    world[cy][cx + r + 1] = SANCTUARY_FLOOR;
+    }
+
+makeOceanSanctuary();
+
+function makeLighthouse() {
+    const cx = LIGHTHOUSE.cx;
+    const cy = LIGHTHOUSE.cy;
+    const r  = LIGHTHOUSE.radius;
+    for(let y = cy - r - 1; y <= cy + r + 1; y++) {
+        for(let x = cx - r - 1; x <= cx + r + 1; x++) {
+            if(x < 0 || y < 0 || x >= MAP_W || y >= MAP_H) continue;
+            const dist = Math.hypot(x - cx, y - cy);
+            if(dist <= r) world[y][x] = LIGHTHOUSE_FLOOR;
+        }
+    }
+}
+makeLighthouse();
+
+function makeBuilding() {
+
+    const bx = building.x;
+    const by = building.y;
+    const bw = building.w;
+    const bh = building.h;
+
+    // floor
+    for(let y=by; y<by+bh; y++) {
+        for(let x=bx; x<bx+bw; x++) {
+
+            world[y][x] = FLOOR;
+        }
+    }
+
+    // outer walls
+    for(let x=bx; x<bx+bw; x++) {
+
+        world[by][x] = WALL;
+        world[by+bh-1][x] = WALL;
+    }
+
+    for(let y=by; y<by+bh; y++) {
+
+        world[y][bx] = WALL;
+        world[y][bx+bw-1] = WALL;
+    }
+
+    // top entrance
+    world[by][bx + Math.floor(bw/2)] = FLOOR;
+    world[by][bx + Math.floor(bw/2)-1] = FLOOR;
+
+    // bottom entrance
+    world[by+bh-1][bx + Math.floor(bw/2)] = FLOOR;
+    world[by+bh-1][bx + Math.floor(bw/2)-1] = FLOOR;
+
+    // right center exit
+    world[by + Math.floor(bh/2)][bx+bw-1] = FLOOR;
+    world[by + Math.floor(bh/2)-1][bx+bw-1] = FLOOR;
+
+    // left room wall — full interior height, with a doorway gap
+    for(let y=by+1; y<by+bh-1; y++) {
+        if(y === by+Math.floor(bh/2) || y === by+Math.floor(bh/2)-1) continue; // doorway
+        world[y][bx+8] = WALL;
+    }
+
+    // right room wall — full interior height, with a doorway gap
+    for(let y=by+1; y<by+bh-1; y++) {
+        if(y === by+Math.floor(bh/2) || y === by+Math.floor(bh/2)-1) continue; // doorway
+        world[y][bx+bw-9] = WALL;
+    }
+
+    // central box — drawn last so nothing overwrites it
+    for(let x=bx+11; x<bx+15; x++) {
+        world[by+7][x] = WALL;
+        world[by+11][x] = WALL;
+    }
+
+    for(let y=by+7; y<=by+11; y++) {
+        world[y][bx+11] = WALL;
+        world[y][bx+14] = WALL;
+    }
+
+    // open one side of the central box as a doorway
+    world[by+11][bx+12] = FLOOR;
+    world[by+11][bx+13] = FLOOR;
+}
+
+makeBuilding();
+
+let flipperX;
+let flipperY;
+
+while(true) {
+
+    const tx = Math.floor(Math.random() * MAP_W);
+    const ty = Math.floor(Math.random() * MAP_H);
+
+    if(world[ty][tx] === SAND) {
+
+        flipperX = tx * TILE + TILE/2;
+        flipperY = ty * TILE + TILE/2;
+
+        break;
+    }
+}
+
+const flippers = {
+    x: flipperX,
+    y: flipperY,
+    collected: false
+};
+
+let backpackX;
+let backpackY;
+
+while(true) {
+
+    const tx = Math.floor(Math.random() * MAP_W);
+    const ty = Math.floor(Math.random() * MAP_H);
+
+    if(world[ty][tx] === SHADOWLAND) {
+
+        backpackX = tx * TILE + TILE / 2;
+        backpackY = ty * TILE + TILE / 2;
+
+        break;
+    }
+}
+
+const backpack = {
+    x: backpackX,
+    y: backpackY,
+    collected: false
+};
+
+const binoculars = {
+    x: OCEAN_SANCTUARY.cx * TILE + TILE/2,
+    y: OCEAN_SANCTUARY.cy * TILE + TILE/2,
+    collected: false
+};
+
+// ── HARPOONERS ────────────────────────────────────────────────────────────
+const harpooners = [];
+{
+    const swampRx = MAP_W * 0.65 * 0.5;
+    const swampRy = MAP_H * 0.25;
+    let spawned = 0;
+    let attempts = 0;
+    while(spawned < 10 && attempts < 5000) {
+        attempts++;
+        const tx = Math.floor(Math.random() * Math.floor(swampRx));
+        const ty = Math.floor(Math.random() * Math.floor(swampRy));
+        if((tx/swampRx)*(tx/swampRx)+(ty/swampRy)*(ty/swampRy) >= 1.0) continue;
+        if(world[ty][tx] !== SWAMP_LAND && world[ty][tx] !== QUICKSAND) continue;
+        harpooners.push({
+            x: tx * TILE + TILE/2,
+            y: ty * TILE + TILE/2,
+            speed: 1.8,
+            facing: 1,
+            aggroed: false,
+            fireCooldown: 180,
+            hp: 250
+        });
+        spawned++;
+    }
+}
+
+// ── HARPOON PROJECTILES ────────────────────────────────────────────────────
+const harpoons = [];
+
+// ── HELMET COLLECTIBLE (on a QUICKSAND tile) ───────────────────────────────
+let helmetX = 0, helmetY = 0;
+{
+    const swampRx = MAP_W * 0.65 * 0.5;
+    const swampRy = MAP_H * 0.25;
+    let found = false;
+    for(let attempts = 0; attempts < 10000 && !found; attempts++) {
+        const tx = Math.floor(Math.random() * Math.floor(swampRx));
+        const ty = Math.floor(Math.random() * Math.floor(swampRy));
+        if((tx/swampRx)*(tx/swampRx)+(ty/swampRy)*(ty/swampRy) >= 1.0) continue;
+        if(world[ty][tx] !== QUICKSAND) continue;
+        helmetX = tx * TILE + TILE/2;
+        helmetY = ty * TILE + TILE/2;
+        found = true;
+    }
+}
+const helmet = { x: helmetX, y: helmetY, collected: false };
+
+const jetski = {
+    x: (OCEAN_SANCTUARY.cx + 5) * TILE,
+    y: OCEAN_SANCTUARY.cy * TILE,
+
+    mounted: false,
+    parked: true
+};
+
+let ridingJetski = false;
+
+const helicopter = {
+    x: (building.x + building.w + 6) * TILE,
+    y: (building.y + building.h + 4) * TILE,
+
+    active: false
+};
+
+function updatePlayer() {
+    if(isDead) return;
+    let speed = player.speed;
+    if(getTileAt(player.x, player.y) === SHADOWLAND) {
+    speed *= 0.75;
+    }
+
+    if(getTileAt(player.x, player.y) === BOARDWALK) {
+    speed *= 1.15;
+    }
+
+    // quicksand: slow + sink timer
+    if(getTileAt(player.x, player.y) === QUICKSAND) {
+        speed *= 0.20;
+        quicksandTimer += 1/60; // called every frame ~60fps
+        quicksandSink = Math.min(quicksandTimer / 6, 1);
+        if(quicksandTimer >= 6) {
+            player.hp -= 200;
+            if(player.hp <= 0) {
+                player.hp = 0;
+                finalScore = survivalScore;
+                isDead = true;
+            }
+            quicksandTimer = 0; // reset to avoid repeated damage
+        }
+    } else {
+        quicksandTimer = 0;
+        quicksandSink  = 0;
+    }
+
+    if(getTileAt(player.x, player.y) === WATER ||
+       getTileAt(player.x, player.y) === SWAMP_WATER) {
+
+    let swimMultiplier = 0.33;
+
+    if(flippersCollected)
+        swimMultiplier *= 1.25;
+
+    speed *= swimMultiplier;
+    }
+
+    for(const k of cumberkelps) {
+        const kTileX = Math.floor(k.x / TILE);
+        const kTileY = Math.floor(k.y / TILE);
+
+        const pTileX = Math.floor(player.x / TILE);
+        const pTileY = Math.floor(player.y / TILE);
+
+        if(
+            Math.abs(pTileX - kTileX) <= 1 &&
+            Math.abs(pTileY - kTileY) <= 1
+        ) {
+            speed *= 0.33;
+            break;
+        }
+    }
+
+    const prevX = player.x;
+    const prevY = player.y;
+
+    // build direction vector
+    let dx = 0;
+    let dy = 0;
+
+    if(keys["w"]) { dy -= 1; playerFacing = "back"; }
+    if(keys["s"]) { dy += 1; playerFacing = "front"; }
+    if(keys["a"]) dx -= 1;
+    if(keys["d"]) dx += 1;
+
+    // normalize so diagonal = same speed as cardinal
+    const len = Math.hypot(dx, dy);
+    if(len > 0) {
+        dx /= len;
+        dy /= len;
+    }
+
+    player.x += dx * speed;
+    player.y += dy * speed;
+
+    // Sliding collision: test each axis independently
+    const tileXY = getTileAt(player.x, player.y);
+    const hitXY = tileXY === WALL || isInsideBigBowlder(player.x, player.y);
+
+    if(hitXY) {
+        // Try keeping only the X movement
+        const tileXonly = getTileAt(player.x, prevY);
+        const hitXonly = tileXonly === WALL || isInsideBigBowlder(player.x, prevY);
+
+        // Try keeping only the Y movement
+        const tileYonly = getTileAt(prevX, player.y);
+        const hitYonly = tileYonly === WALL || isInsideBigBowlder(prevX, player.y);
+
+        if(!hitXonly) {
+            // X is fine, block Y
+            player.y = prevY;
+        } else if(!hitYonly) {
+            // Y is fine, block X
+            player.x = prevX;
+        } else {
+            // Both axes blocked — full stop
+            player.x = prevX;
+            player.y = prevY;
+        }
+    }
+
+    player.x = Math.max(
+    player.size,
+    Math.min(player.x, MAP_W * TILE - player.size)
+    );
+
+    player.y = Math.max(
+    player.size,
+    Math.min(player.y, MAP_H * TILE - player.size)
+    );
+}
+
+
+
+function updateEnemies() {
+
+    for(let i = coastlings.length - 1; i >= 0; i--) {
+        const c = coastlings[i];
+
+        let dx = player.x - c.x;
+        let dy = player.y - c.y;
+
+        let dist = Math.hypot(dx, dy);
+
+        if(dist > 0 && dist < 500) {
+
+            let nextX = c.x + dx / dist * c.speed;
+            let nextY = c.y + dy / dist * c.speed;
+
+            if(
+            getTileAt(nextX, nextY) !== WALL &&
+            !isInsideBigBowlder(nextX, nextY)
+            ) {
+
+            c.x = nextX;
+            c.y = nextY;
+            if(dx<-5)
+                c.facing=-1;
+            else if(dx>5)
+                c.facing=1;
+            }
+        }
+
+        if(c.damageCooldown > 0)
+            c.damageCooldown--;
+
+        if(dist < 30 && c.damageCooldown <= 0) {
+
+            player.hp -= helmetCollected ? 10 : 20;
+            takeDamageSound.currentTime = 0;
+            takeDamageSound.play();
+
+            c.damageCooldown = 60;
+
+            if(player.hp <= 0){
+                player.hp = 0;
+                finalScore = survivalScore;
+                isDead = true;
+            }
+        }
+
+        if(c.hp <= 0) {
+            respawnQueue.push({ timer: 60000, type: "coastling", x: c.x, y: c.y });
+            coastlings.splice(i, 1);
+        }
+    }
+
+    for(let i = adultCoastlings.length - 1; i >= 0; i--) {
+        const a = adultCoastlings[i];
+
+        let dx = player.x - a.x;
+        let dy = player.y - a.y;
+
+        let dist = Math.hypot(dx, dy);
+        a.aggroed = dist < 700;
+
+        if(dist>0 && dist < 700) {
+
+            let nextX = a.x + dx / dist * a.speed;
+            let nextY = a.y + dy / dist * a.speed;
+
+            if(getTileAt(nextX, nextY) !== WALL) {
+
+            a.x = nextX;
+            a.y = nextY;
+            if(dx<-5)
+                a.facing=-1;
+            else if(dx>5)
+                a.facing=1;
+            }
+        }
+
+        if(a.damageCooldown > 0)
+            a.damageCooldown--;
+
+        if(dist < 55 && a.damageCooldown <= 0) {
+
+            player.hp -= helmetCollected ? 25 : 50;
+            takeDamageSound.currentTime = 0;
+            takeDamageSound.play();
+
+            a.damageCooldown = 90;
+
+            if(player.hp <= 0) {
+
+                player.hp = 0;
+                finalScore = survivalScore;
+                isDead = true;
+            }
+        }
+
+        if(a.hp <= 0) {
+            respawnQueue.push({ timer: 60000, type: "adult", x: a.x, y: a.y });
+            adultCoastlings.splice(i, 1);
+        }
+    }
+}
+
+function updateCrabs() {
+
+    for(const c of crabs) {
+
+        if(c.collected)
+            continue;
+
+        // circular motion
+        c.angle += c.speed;
+
+        c.x =
+            c.centerX +
+            Math.cos(c.angle) * c.radius;
+
+        c.y =
+            c.centerY +
+            Math.sin(c.angle) * c.radius;
+
+        let dx = player.x - c.x;
+        let dy = player.y - c.y;
+
+        let dist = Math.hypot(dx, dy);
+
+        // pickup
+        if(dist < 38) {
+
+            // increase max hp
+            player.maxHp += 10;
+
+            // fully heal bonus hp too
+            player.hp += 10;
+
+            if(player.hp > player.maxHp)
+                player.hp = player.maxHp;
+
+            c.collected = true;
+        }
+    }
+}
+
+function updateCumberkelps() {
+
+    for(let i = cumberkelps.length - 1; i >= 0; i--) {
+        const k = cumberkelps[i];
+
+        k.flipTimer++;
+
+        let dx = player.x - k.x;
+        let dy = player.y - k.y;
+        let dist = Math.hypot(dx, dy);
+
+        if(k.damageCooldown > 0)
+            k.damageCooldown--;
+
+        if(dist < 45 && k.damageCooldown <= 0) {
+            player.hp -= 10;
+            takeDamageSound.currentTime = 0;
+            takeDamageSound.play();
+            k.damageCooldown = 60;
+            if(player.hp <= 0) {
+                player.hp = 0;
+                finalScore = survivalScore;
+                isDead = true;
+            }
+        }
+
+        if(k.hp !== undefined && k.hp <= 0) {
+            cumberkelpKills++;
+            cumberkelps.splice(i, 1);
+            if(cumberkelpKills >= CUMBERKELP_KILLS_FOR_BOSS && !voidHagfishActive) {
+                spawnVoidHagfish();
+            }
+        }
+    }
+}
+
+function updateFish() {
+
+    for(const f of fishes) {
+
+        let nextX = f.x + f.dirX * f.speed;
+        let nextY = f.y + f.dirY * f.speed;
+
+        if(getTileAt(nextX, nextY) !== WATER) {
+
+            f.dirX *= -1;
+            f.dirY *= -1;
+        } else {
+
+            f.x = nextX;
+            f.y = nextY;
+        }
+
+        let dx = player.x - f.x;
+        let dy = player.y - f.y;
+
+        let dist = Math.hypot(dx, dy);
+
+        if(dist < 25 && fishFoodCooldown <= 0) {
+
+            player.food += 40;
+
+            if(player.food > 100)
+                player.food = 100;
+
+            fishFoodCooldown = 60 * 30;
+        }
+    }
+}
+
+function updateClickers() {
+    for(let i = clickers.length - 1; i >= 0; i--) {
+        const c = clickers[i];
+        c.flipTimer++;
+
+        if(c.flipTimer >= 60) {
+
+        c.flipTimer = 0;
+
+        if(c.currentSprite === clickerImg)
+        c.currentSprite = clickerRestImg;
+        else
+        c.currentSprite = clickerImg;
+        }
+
+        let nextX = c.x + c.dirX * c.speed;
+        let nextY = c.y + c.dirY * c.speed;
+
+        // bounded to ocean only
+        if(
+            getTileAt(nextX, nextY) !== WATER ||
+            nextX < MAP_W * TILE * 0.65
+        ) {
+
+            c.dirX *= -1;
+            c.dirY *= -1;
+
+        } else {
+
+            c.x = nextX;
+            c.y = nextY;
+        }
+
+        let dx = player.x - c.x;
+        let dy = player.y - c.y;
+
+        let dist = Math.hypot(dx, dy);
+
+        if(c.damageCooldown > 0)
+            c.damageCooldown--;
+
+        if(dist < 55 && c.damageCooldown <= 0) {
+
+            player.hp -= 30;
+            takeDamageSound.currentTime = 0;
+            takeDamageSound.play();
+
+            c.damageCooldown = 60;
+
+            if(player.hp <= 0) {
+
+                player.hp = 0;
+                finalScore = survivalScore;
+                isDead = true;
+            }
+        }
+
+        if(c.hp <= 0) {
+            respawnQueue.push({ timer: 60000, type: "clicker", x: c.x, y: c.y });
+            clickers.splice(i, 1);
+        }
+    }
+}
+
+function updateCoodas() {
+    for(let i = coodas.length - 1; i >= 0; i--) {
+        const c = coodas[i];
+
+        let nextX = c.x + c.dirX * c.speed;
+        let nextY = c.y + c.dirY * c.speed;
+
+        if(
+            getTileAt(nextX, nextY) !== WATER ||
+            nextX < MAP_W * TILE * 0.65
+        ) {
+
+            c.dirX *= -1;
+            c.dirY *= -1;
+
+        } else {
+
+            c.x = nextX;
+            c.y = nextY;
+        }
+
+        let dx = player.x - c.x;
+        let dy = player.y - c.y;
+
+        let dist = Math.hypot(dx, dy);
+
+        if(c.damageCooldown > 0)
+            c.damageCooldown--;
+
+        if(dist < 55 && c.damageCooldown <= 0) {
+
+            player.hp -= 15;
+
+            takeDamageSound.currentTime = 0;
+            takeDamageSound.play();
+
+            c.damageCooldown = 60;
+
+            if(player.hp <= 0) {
+
+                player.hp = 0;
+                finalScore = survivalScore;
+                isDead = true;
+            }
+        }
+
+        if(c.hp <= 0) {
+            respawnQueue.push({ timer: 60000, type: "cooda", x: c.x, y: c.y });
+            coodas.splice(i, 1);
+        }
+    }
+}
+
+function updateJellies() {
+
+    for(const j of jellies) {
+
+        j.pulseTimer++;
+
+        let nextX = j.x + j.dirX * j.speed;
+        let nextY = j.y + j.dirY * j.speed;
+
+        // cannot leave ocean
+        if(
+            getTileAt(nextX, nextY) !== WATER ||
+            nextX < MAP_W * TILE * 0.65
+        ) {
+
+            j.dirX *= -1;
+            j.dirY *= -1;
+
+        } else {
+
+            j.x = nextX;
+            j.y = nextY;
+        }
+
+        let dx = player.x - j.x;
+        let dy = player.y - j.y;
+
+        let dist = Math.hypot(dx, dy);
+
+        if(j.damageCooldown > 0)
+            j.damageCooldown--;
+
+        if(dist < 60 && j.damageCooldown <= 0) {
+
+            player.hp -= 40;
+
+            takeDamageSound.currentTime = 0;
+            takeDamageSound.play();
+
+            j.damageCooldown = 80;
+
+            if(player.hp <= 0) {
+
+                player.hp = 0;
+                finalScore = survivalScore;
+                isDead = true;
+            }
+        }
+    }
+}
+
+function updateVoomer() {
+
+    // ONLY active in ocean
+    if(player.x < MAP_W * TILE * 0.65)
+        return;
+
+    // flip sprite every second
+    voomer.flipTimer++;
+
+    if(voomer.flipTimer >= 60) {
+
+        voomer.flipTimer = 0;
+
+        if(voomer.currentSprite === voomerLeftImg)
+            voomer.currentSprite = voomerRightImg;
+        else
+            voomer.currentSprite = voomerLeftImg;
+    }
+
+    let dx = player.x - voomer.x;
+    let dy = player.y - voomer.y;
+
+    let dist = Math.hypot(dx, dy);
+
+    // huge aggro range in ocean
+    if(dist < 1400) {
+
+        let moveX = dx / dist * voomer.speed;
+        let moveY = dy / dist * voomer.speed;
+
+        let nextX = voomer.x + moveX;
+        let nextY = voomer.y + moveY;
+
+        // cannot leave right ocean
+        if(
+            getTileAt(nextX, nextY) === WATER &&
+            nextX > MAP_W * TILE * 0.65
+        ) {
+
+            voomer.x = nextX;
+            voomer.y = nextY;
+        }
+
+        if(dx < -5)
+            voomer.facing = -1;
+        else if(dx > 5)
+            voomer.facing = 1;
+    }
+
+    if(voomer.damageCooldown > 0)
+        voomer.damageCooldown--;
+
+    // massive contact hit
+    const dxHit = player.x - voomer.x;
+    const dyHit = player.y - voomer.y;
+
+    const hitboxX = 240; // wide
+    const hitboxY = 120;  // shorter vertically
+
+    const insideHitbox =
+    (dxHit * dxHit) / (hitboxX * hitboxX) +
+    (dyHit * dyHit) / (hitboxY * hitboxY)
+    <= 1;
+
+    if(insideHitbox && voomer.damageCooldown <= 0) {
+
+        player.hp -= 200;
+
+        takeDamageSound.currentTime = 0;
+        takeDamageSound.play();
+
+        voomer.damageCooldown = 90;
+
+        if(player.hp <= 0) {
+
+            player.hp = 0;
+
+            finalScore = survivalScore;
+
+            isDead = true;
+        }
+    }
+
+    if(voomer.hp <= 0 && voomer.hp !== -1) {
+        respawnQueue.push({ timer: 60000, type: "voomer", x: voomer.x, y: voomer.y });
+        voomer.hp = -1;
+        voomer.x = -99999; voomer.y = -99999;
+        if(!voomerKilled) {
+            player.maxHp += 100;
+            player.hp += 100;
+        }
+        voomerKilled = true;
+    }
+}
+
+function updateViperheads() {
+
+    for(let i = viperheads.length - 1; i >= 0; i--) {
+        const v = viperheads[i];
+
+        let dx = player.x - v.x;
+        let dy = player.y - v.y;
+
+        let dist = Math.hypot(dx, dy);
+
+        const stopDistance = TILE * 2;
+
+        // same left/right flip logic as coastlings
+        if(dx < -5)
+            v.facing = -1;
+        else if(dx > 5)
+            v.facing = 1;
+
+        if(v.attackCooldown > 0)
+            v.attackCooldown--;
+
+        // pursue until within 2 tiles
+        const aggroRange = 800; 
+        if(dist < aggroRange)
+        v.aggroed = true;
+
+        if(
+        v.aggroed &&
+        dist < aggroRange &&
+        dist > stopDistance
+        ) {
+
+        const moveX = dx / dist * v.speed;
+        const moveY = dy / dist * v.speed;
+
+        const nextX = v.x + moveX;
+        const nextY = v.y + moveY;
+
+        v.x = nextX;
+        v.y = nextY;
+        
+        }
+        else if(
+        v.aggroed &&
+        dist <= stopDistance &&
+        v.attackCooldown <= 0
+        ) {
+
+
+        const centerTileX =
+            Math.floor(v.x / TILE);
+
+        const centerTileY =
+            Math.floor(v.y / TILE);
+
+        // visual warning area
+        for(let oy = -5; oy <= 5; oy++) {
+            for(let ox = -5; ox <= 5; ox++) {
+
+                if(Math.hypot(ox, oy) <= 5) {
+
+                    viperAttackEffects.push({
+                        x: (centerTileX + ox) * TILE + TILE/2,
+                        y: (centerTileY + oy) * TILE + TILE/2,
+                        timer: 60
+                    });
+                }
+            }
+        }
+
+        // actual damage radius
+        const attackRadius = TILE * 5;
+
+        if(
+            Math.hypot(
+                player.x - v.x,
+                player.y - v.y
+                ) <= attackRadius
+        ) {
+
+            player.hp -= 40;
+
+            takeDamageSound.currentTime = 0;
+            takeDamageSound.play();
+
+            if(player.hp <= 0) {
+
+                player.hp = 0;
+                finalScore = survivalScore;
+                isDead = true;
+            }
+        }
+
+        v.attackCooldown = 60;
+        }
+
+        if(v.hp <= 0) {
+            respawnQueue.push({ timer: 60000, type: "viperhead", x: v.x, y: v.y });
+            viperheads.splice(i, 1);
+        }
+    }
+
+    for(let i = viperAttackEffects.length - 1; i >= 0; i--) {
+
+        viperAttackEffects[i].timer--;
+
+        if(viperAttackEffects[i].timer <= 0)
+            viperAttackEffects.splice(i, 1);
+    }
+}
+
+function updateHarpooners() {
+    const aggroRange = 500;
+    const fireRange  = 5 * TILE;
+    const closeRange = 2 * TILE;
+
+    for(let i = harpooners.length - 1; i >= 0; i--) {
+        const h = harpooners[i];
+        const dx = player.x - h.x;
+        const dy = player.y - h.y;
+        const dist = Math.hypot(dx, dy);
+
+        h.aggroed = dist < aggroRange;
+
+        // only move when aggroed AND farther than fireRange
+        if(h.aggroed && dist > fireRange) {
+            const nx = h.x + dx / dist * h.speed;
+            const ny = h.y + dy / dist * h.speed;
+            const t = getTileAt(nx, ny);
+            if(t !== WALL && !isInsideBigBowlder(nx, ny)) {
+                h.x = nx;
+                h.y = ny;
+            }
+        }
+
+        // always track facing direction when aggroed
+        if(h.aggroed) {
+            if(dx < -5) h.facing = -1;
+            else if(dx > 5) h.facing = 1;
+        }
+
+        if(h.fireCooldown > 0) h.fireCooldown--;
+
+        // fire when within fireRange
+        if(h.aggroed && dist <= fireRange && h.fireCooldown <= 0) {
+            const spd = 14;
+            harpoons.push({
+                x: h.x,
+                y: h.y,
+                vx: dx / dist * spd,
+                vy: dy / dist * spd,
+                damageCooldown: 0
+            });
+            // 1.5/s (~40 frames) when <=2 tiles, 1/s (~60 frames) when <=5 tiles
+            h.fireCooldown = dist <= closeRange ? 40 : 60;
+        }
+
+        if(h.hp <= 0) {
+            respawnQueue.push({ timer: 60000, type: "harpooner", x: h.x, y: h.y });
+            harpooners.splice(i, 1);
+        }
+    }
+}
+
+function updateHarpoons() {
+    for(let i = harpoons.length - 1; i >= 0; i--) {
+        const p = harpoons[i];
+        p.x += p.vx;
+        p.y += p.vy;
+
+        const t = getTileAt(p.x, p.y);
+        // destroy on wall or big boulder
+        if(t === WALL || isInsideBigBowlder(p.x, p.y)) {
+            harpoons.splice(i, 1);
+            continue;
+        }
+
+        // hit player
+        const dist = Math.hypot(player.x - p.x, player.y - p.y);
+        if(dist < 35 && p.damageCooldown <= 0) {
+            let dmg = 30;
+            if(helmetCollected) dmg = Math.floor(dmg / 2);
+            player.hp -= dmg;
+            takeDamageSound.currentTime = 0;
+            takeDamageSound.play();
+            p.damageCooldown = 60;
+            if(player.hp <= 0) {
+                player.hp = 0;
+                finalScore = survivalScore;
+                isDead = true;
+            }
+            harpoons.splice(i, 1);
+            continue;
+        }
+
+        if(p.damageCooldown > 0) p.damageCooldown--;
+
+        // destroy if out of bounds
+        if(p.x < 0 || p.y < 0 || p.x > MAP_W*TILE || p.y > MAP_H*TILE) {
+            harpoons.splice(i, 1);
+        }
+    }
+}
+
+function updateHelmet() {
+    if(helmet.collected) return;
+    const dist = Math.hypot(player.x - helmet.x, player.y - helmet.y);
+    if(dist < 45) {
+        helmetCollected = true;
+        helmet.collected = true;
+    }
+}
+
+function updateFilters() {
+    for(const f of filters) {
+        let dx = player.x - f.x;
+        let dy = player.y - f.y;
+        let dist = Math.hypot(dx, dy);
+        if(dist < 45) {
+            player.water = 100;
+        }
+    }
+}
+
+function updateWaterBoots() {
+
+    if(waterBoots.collected)
+        return;
+
+    const dx = player.x - waterBoots.x;
+    const dy = player.y - waterBoots.y;
+
+    const dist = Math.hypot(dx, dy);
+
+    if(dist < 45) {
+        // permanent one-time buff
+        if(!waterBootsCollected) {
+
+            player.speed *= 1.25;
+
+            waterBootsCollected = true;
+
+        }
+
+        // delete forever
+        waterBoots.collected = true;
+    }
+}
+
+function updateFlippers() {
+
+    if(flippers.collected)
+        return;
+
+    const dx = player.x - flippers.x;
+    const dy = player.y - flippers.y;
+
+    const dist = Math.hypot(dx, dy);
+
+    if(dist < 45) {
+
+        flippersCollected = true;
+
+        flippers.collected = true;
+    }
+}
+
+function updateBackpack() {
+
+    if(backpack.collected)
+        return;
+
+    const dx = player.x - backpack.x;
+    const dy = player.y - backpack.y;
+
+    const dist = Math.hypot(dx, dy);
+
+    if(dist < 45) {
+
+        backpackCollected = true;
+
+        backpack.collected = true;
+    }
+}
+
+function updateBinoculars() {
+
+    if(binoculars.collected)
+        return;
+
+    const dx = player.x - binoculars.x;
+    const dy = player.y - binoculars.y;
+
+    const dist = Math.hypot(dx, dy);
+
+    if(dist < 45) {
+
+        binocularsCollected = true;
+
+        binoculars.collected = true;
+
+        canvas.width *= 2;
+        canvas.height *= 2;
+        hudScale = 2;
+    }
+}
+
+let lastWaterX = jetski.x;
+let lastWaterY = jetski.y;
+
+function updateJetski() {
+
+    const dx = player.x - jetski.x;
+    const dy = player.y - jetski.y;
+
+    const dist = Math.hypot(dx, dy);
+
+    // MOUNT
+    if(
+        !ridingJetski &&
+        dist < 55 &&
+        getTileAt(jetski.x, jetski.y) === WATER
+    ) {
+
+        ridingJetski = true;
+
+        player.speed = 9;
+
+        playerFacing = "back";
+
+        jetski.mounted = true;
+        jetski.parked = false;
+    }
+
+    if(!ridingJetski)
+        return;
+
+    // remember last water position
+    if(
+        getTileAt(player.x, player.y) === WATER
+    ) {
+        lastWaterX = player.x;
+        lastWaterY = player.y;
+    }
+
+    // jetski follows player
+    jetski.x = player.x;
+    jetski.y = player.y;
+
+    const tile = getTileAt(
+        player.x,
+        player.y
+    );
+
+    const mustDismount =
+
+        tile === LAND ||
+        tile === GRASS ||
+        tile === ROCK ||
+        tile === SAND ||
+        tile === FLOOR ||
+        tile === WALL ||
+        tile === SHADOWLAND ||
+        tile === SANCTUARY_FLOOR ||
+        tile === SANCTUARY_WALL ||
+        tile === LIGHTHOUSE_FLOOR ||
+        tile === BOARDWALK ||
+        tile === SWAMP_LAND ||
+        tile === SWAMP_WATER ||
+        tile === QUICKSAND;
+
+    if(mustDismount) {
+
+        ridingJetski = false;
+
+        jetski.mounted = false;
+        jetski.parked = true;
+
+        // leave jetski at last water tile
+        jetski.x = lastWaterX;
+        jetski.y = lastWaterY;
+
+        // restore walking speed
+        player.speed =
+            waterBootsCollected
+            ? 3.25
+            : 2.6;
+
+        // return to normal player
+        playerFacing = "front";
+
+        // move player onto land
+        const push = 50;
+
+        if(keys["w"]) player.y -= push;
+        if(keys["s"]) player.y += push;
+        if(keys["a"]) player.x -= push;
+        if(keys["d"]) player.x += push;
+    }
+}
+
+function updateHelicopter() {
+    // Helicopter is activated when the Void Hagfish is survived
+    // Don't force it off here if it's been activated
+    if(!helicopter.active) {
+        helicopter.active = false; // stays off until hagfish win
+    }
+}
+
+function updateStormTrigger() {
+    if(stormStarted) return;
+
+    const shouldTrigger =
+    
+        flippersCollected
+        && backpackCollected
+        && binocularsCollected
+        && helmetCollected
+        && player.maxHp >= 200 &&
+        
+        waterBootsCollected;
+        // BOOTS RUSH TEST correct is all conditions met
+
+    if(shouldTrigger) {
+        stormStarted = true;
+        stormActive  = true;
+        stormTimer   = STORM_DURATION_FRAMES;
+        stormMusic.play().catch(()=>{});
+    }
+}
+
+function checkHelicopterEnding() {
+
+    if(!helicopter.active)
+        return;
+
+    const dx = player.x - helicopter.x;
+    const dy = player.y - helicopter.y;
+
+    if(Math.hypot(dx, dy) < 120) {
+
+        endingTriggered = true;
+        takeDamageSound.pause();
+        takeDamageSound.currentTime = 0;
+        bgMusic.pause();
+        bgMusic.currentTime = 0;
+        
+        if(seaMusic.paused) {
+        seaMusic.currentTime = 0;
+        seaMusic.play().catch(()=>{});
+        }
+        document.getElementById("menu").style.display = "flex";
+        document.getElementById("endingText").style.display = "block";
+
+        canvas.style.display = "none";
+    }
+}
+
+setInterval(() => {
+    if(isDead || isPaused) return;
+    survivalScore++;
+
+    if(!scoreBoosted && survivalScore >= 500) {
+        player.speed *= 1.25;
+        scoreBoosted = true;
+    }
+}, 1000);
+
+// FOOD DEPLETION
+setInterval(() => {
+
+    if(isDead || isPaused) return;
+
+    const drain = backpackCollected ? 0.5 : 1;
+
+    player.food -= drain;
+
+    if(player.food < 0)
+        player.food = 0;
+
+}, 2000);
+
+// WATER DEPLETION
+setInterval(() => {
+
+    if(isDead || isPaused) return;
+
+    player.water -= backpackCollected ? 0.5 : 1;
+
+    if(player.water < 0)
+        player.water = 0;
+
+}, 2000);
+
+setInterval(() => {
+    if(isDead || isPaused) return;   // ← add this
+
+    if(player.food <= 0 || player.water <= 0) {
+        player.hp -= 5;
+
+        if(player.hp <= 0) {
+            player.hp = 0;
+            finalScore = survivalScore;
+            isDead = true;
+        }
+    }
+
+}, 1000);
+
+setInterval(() => {
+
+    if(isDead || isPaused) return;
+    if(
+        player.food > 90 &&
+        player.water > 90 &&
+        player.hp < player.maxHp
+    ) {
+
+        player.hp += 1;
+
+        if(player.hp > player.maxHp)
+            player.hp = player.maxHp;
+    }
+
+}, 1000);
+
+
+function drawWorld() {
+
+    const camX = player.x - canvas.width/2;
+    const camY = player.y - canvas.height/2;
+
+    const startX = Math.floor(camX / TILE);
+    const startY = Math.floor(camY / TILE);
+
+    const endX = startX + Math.ceil(canvas.width/TILE)+2;
+    const endY = startY + Math.ceil(canvas.height/TILE)+2;
+
+    for(let y=startY;y<endY;y++) {
+        for(let x=startX;x<endX;x++) {
+
+            if(x<0 || y<0 || x>=MAP_W || y>=MAP_H)
+                continue;
+
+            let tile = world[y][x];
+
+            let sx = x*TILE - camX;
+            let sy = y*TILE - camY;
+
+            // LAND
+            if(tile === BOARDWALK) {
+                // warm wood planks
+                ctx.fillStyle = "#a07040";
+                ctx.fillRect(sx, sy, TILE, TILE);
+                // plank lines
+                ctx.strokeStyle = "rgba(0,0,0,0.18)";
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(sx, sy + TILE * 0.33);
+                ctx.lineTo(sx + TILE, sy + TILE * 0.33);
+                ctx.moveTo(sx, sy + TILE * 0.66);
+                ctx.lineTo(sx + TILE, sy + TILE * 0.66);
+                ctx.stroke();
+                ctx.strokeStyle = "rgba(255,255,255,0.06)";
+                ctx.strokeRect(sx, sy, TILE, TILE);
+            }
+
+            else if(tile === SWAMP_LAND) {
+                // dark green-grey land
+                ctx.fillStyle = "#3a4a35";
+                ctx.fillRect(sx, sy, TILE, TILE);
+                ctx.fillStyle = "rgba(0,0,0,0.10)";
+                ctx.fillRect(sx, sy, TILE, TILE);
+                // subtle texture dots
+                for(let i=0;i<6;i++) {
+                    const seed = x * 631 + y * 1427 + i * 53;
+                    const px2 = (seed * 17) % TILE;
+                    const py2 = (seed * 31) % TILE;
+                    ctx.fillStyle = i%2===0 ? "rgba(0,0,0,0.07)" : "rgba(80,100,60,0.12)";
+                    ctx.fillRect(sx+px2, sy+py2, 3, 3);
+                }
+            }
+
+            else if(tile === QUICKSAND) {
+
+            // darker than swamp land, green-brown muck
+            ctx.fillStyle = "#243022";
+            ctx.fillRect(sx, sy, TILE, TILE);
+
+            // dark murky overlay
+            ctx.fillStyle = "rgba(0,0,0,0.28)";
+            ctx.fillRect(sx, sy, TILE, TILE);
+
+            // swampy texture
+            for(let i=0;i<8;i++) {
+            const seed = x * 523 + y * 1301 + i * 67;
+
+            const px2 = (seed * 19) % TILE;
+            const py2 = (seed * 37) % TILE;
+
+            ctx.fillStyle =
+            i % 2 === 0
+            ? "rgba(0,0,0,0.16)"
+            : "rgba(70,100,60,0.20)";
+
+            ctx.fillRect(
+            sx + px2,
+            sy + py2,
+            4,
+            4
+            );
+            }
+
+            // occasional dark swamp bubble
+            const bubbleT = Math.floor(Date.now() / 900);
+            const bubbleSeed =
+            (x * 71 + y * 113 + bubbleT) % 5;
+
+            if(bubbleSeed === 0) {
+            ctx.fillStyle = "rgba(40,70,40,0.45)";
+            ctx.beginPath();
+            ctx.arc(
+            sx + 14,
+            sy + 22,
+            4,
+            0,
+            Math.PI * 2
+            );
+            ctx.fill();
+            }
+
+            ctx.strokeStyle = "rgba(0,0,0,0.25)";
+            ctx.strokeRect(sx, sy, TILE, TILE);
+            }
+
+            else if(tile === SWAMP_WATER) {
+                // very dark murky green — darker than regular water
+                ctx.fillStyle = "#182e20";
+                ctx.fillRect(sx, sy, TILE, TILE);
+
+                // ripple lines like regular water but green-tinted
+                const now = Date.now();
+                const ripplePhase = (now * 0.0008 + x * 0.3 + y * 0.5) % (Math.PI * 2);
+                const rippleAlpha = 0.06 + Math.sin(ripplePhase) * 0.04;
+
+                ctx.fillStyle = `rgba(60,120,60,${rippleAlpha})`;
+                ctx.fillRect(sx + 4, sy + 8, TILE - 12, 2);
+                ctx.fillRect(sx + 10, sy + 18, TILE - 18, 2);
+                ctx.fillRect(sx + 2, sy + 28, TILE - 10, 2);
+
+                // dark vignette edge
+                ctx.strokeStyle = "rgba(0,0,0,0.22)";
+                ctx.strokeRect(sx, sy, TILE, TILE);
+            }
+
+            else if(tile === LAND) {
+
+                ctx.fillStyle = "#7a5c2e";
+                ctx.fillRect(sx, sy, TILE, TILE);
+
+                ctx.fillStyle = "rgba(0,0,0,0.08)";
+                ctx.fillRect(sx, sy, TILE, TILE);
+
+                for(let i=0;i<10;i++) {
+
+                    const seed = x * 831 + y * 1921 + i * 77;
+
+                    const px = (seed * 13) % TILE;
+                    const py = (seed * 29) % TILE;
+
+                    ctx.fillStyle =
+                        i % 2 === 0
+                        ? "rgba(0,0,0,0.06)"
+                        : "rgba(255,255,255,0.012)";
+
+                    ctx.fillRect(
+                        sx + px,
+                        sy + py,
+                        4,
+                        4
+                    );
+                }
+            }
+
+            // WATER
+            else if(tile === WATER) {
+
+                // ocean starts here
+            const oceanStart = MAP_W * 0.65;
+
+            let oceanDepth = 0;
+
+            // ONLY darken the giant right ocean
+            if(x > oceanStart) {
+
+            oceanDepth =
+            (x - oceanStart) /
+            (MAP_W - oceanStart);
+
+            // stronger contrast curve
+            oceanDepth =
+            Math.pow(oceanDepth, 1.8);
+            }
+
+            // much stronger darkening
+            const r = Math.floor(32 - oceanDepth * 28);
+            const g = Math.floor(73 - oceanDepth * 58);
+            const b = Math.floor(106 - oceanDepth * 76);
+
+            ctx.fillStyle = `rgb(${r},${g},${b})`;
+
+            ctx.fillRect(sx, sy, TILE, TILE);
+
+            if(
+            x > oceanStart &&
+            world[y][x - 1] !== WATER
+            ) {
+
+            const wave =
+            Math.sin(y * 0.35) * 6 +
+            Math.sin(y * 0.12) * 3;
+
+            ctx.fillStyle = "rgba(255,255,255,0.85)";
+
+            ctx.beginPath();
+
+            ctx.moveTo(sx, sy);
+
+            ctx.lineTo(
+            sx + 8 + wave,
+            sy
+            );
+
+            ctx.lineTo(
+            sx + 14 + wave,
+            sy + TILE * 0.25
+            );
+
+            ctx.lineTo(
+            sx + 8 + wave,
+            sy + TILE * 0.5
+            );
+
+            ctx.lineTo(
+            sx + 14 + wave,
+            sy + TILE * 0.75
+            );
+
+            ctx.lineTo(
+            sx + 8 + wave,
+            sy + TILE
+            );
+
+            ctx.lineTo(
+            sx,
+            sy + TILE
+            );
+
+            ctx.closePath();
+
+            ctx.fill();
+            }
+
+            // water sparkle details
+            ctx.fillStyle = "rgba(255,255,255,0.22)";
+
+            const frame =
+            Math.floor(Date.now() / 2000) % 2;
+
+            for(let i=0;i<3;i++) {
+
+            let seed;
+
+            if(frame === 0) {
+
+            seed =
+            (x * 928371 + y * 12377 + i * 19283);
+
+            } else {
+
+            seed =
+            (x * 48127 + y * 78191 + i * 37199);
+            }
+
+            const px =
+            ((seed * 16807) % TILE);
+
+            const py =
+            ((seed * 48271) % TILE);
+
+            ctx.fillRect(
+            sx + px,
+                sy + py,
+                8,
+                2
+            );
+            }
+            }
+
+            else if(tile === SAND) {
+
+            ctx.fillStyle = "#c2a56c";
+
+            ctx.fillRect(
+            sx,
+            sy,
+            TILE,
+            TILE
+            );
+
+            ctx.fillStyle = "rgba(255,255,255,0.05)";
+
+            for(let i=0;i<6;i++) {
+
+            const seed =
+            x * 7123 +
+            y * 9127 +
+            i * 199;
+
+            const px =
+            (seed * 37) % TILE;
+
+            const py =
+            (seed * 17) % TILE;
+
+            ctx.fillRect(
+            sx + px,
+            sy + py,
+            2,
+            2
+            );
+            }
+
+            }
+
+            // WALL
+            else if(tile === WALL) {
+
+            ctx.fillStyle = "#3a3a3a";
+
+            ctx.fillRect(
+            sx,
+            sy,
+            TILE,
+            TILE
+            );
+
+            ctx.fillStyle = "rgba(255,255,255,0.08)";
+
+            ctx.fillRect(
+            sx,
+            sy,
+            TILE,
+            4
+            );
+            }
+
+            //SANCTUARY WALL
+            else if(tile === SANCTUARY_WALL) {
+
+            ctx.fillStyle = "#8c4522"; // rusty dark orange/red
+
+            ctx.fillRect(
+            sx,
+            sy,
+            TILE,
+            TILE
+            );
+
+            ctx.fillStyle = "rgba(255,255,255,0.08)";
+
+            ctx.fillRect(
+            sx,
+            sy,
+            TILE,
+            4
+            );
+            }
+
+            // FLOOR
+            else if(tile === FLOOR) {
+
+            ctx.fillStyle = "#9a9a9a";
+
+            ctx.fillRect(
+                sx,
+                sy,
+                TILE,
+                TILE
+            );
+
+            ctx.strokeStyle = "rgba(0,0,0,0.08)";
+
+            ctx.strokeRect(
+            sx,
+            sy,
+            TILE,
+            TILE
+            );
+            }
+
+            //SANCTUARY FLOOR
+            else if(tile === SANCTUARY_FLOOR) {
+
+            ctx.fillStyle = "#c89a63"; // light brown
+
+            ctx.fillRect(
+            sx,
+            sy,
+            TILE,
+            TILE
+            );
+
+            ctx.strokeStyle = "rgba(0,0,0,0.10)";
+            ctx.strokeRect(
+            sx,
+            sy,
+            TILE,
+            TILE
+            );
+            }
+
+            else if(tile === LIGHTHOUSE_FLOOR) {
+            // light grey base
+            ctx.fillStyle = "#d8d8d8";
+            ctx.fillRect(sx, sy, TILE, TILE);
+            ctx.strokeStyle = "rgba(0,0,0,0.08)";
+            ctx.strokeRect(sx, sy, TILE, TILE);
+            // red center dot on the lighthouse center tile only
+            const tcx = Math.floor(LIGHTHOUSE.cx);
+            const tcy = Math.floor(LIGHTHOUSE.cy);
+            if(x === tcx && y === tcy) {
+                ctx.fillStyle = "#cc2200";
+                ctx.beginPath();
+                ctx.arc(sx + TILE/2, sy + TILE/2, TILE * 0.35, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            }
+            // ROCKS
+            else if(tile === ROCK) {
+
+                ctx.fillStyle = "#7a5c2e";
+                ctx.fillRect(sx, sy, TILE, TILE);
+
+                ctx.fillStyle = "#333";
+
+                for(let i=0;i<5;i++) {
+                    const seed = x * 991 + y * 313 + i * 97;
+                    const rx = 8 + ((seed * 17) % 24);
+                    const ry = 8 + ((seed * 31) % 24);
+                    const rr = 4 + ((seed * 13) % 5);
+
+                    ctx.beginPath();
+
+                    ctx.arc(
+                        sx + rx,
+                        sy + ry,
+                        rr,
+                        0,
+                        Math.PI*2
+                    );
+
+                    ctx.fill();
+                }
+            }
+
+            // GRASS
+            else if(tile === GRASS) {
+
+                ctx.fillStyle = "#7a5c2e";
+                ctx.fillRect(sx, sy, TILE, TILE);
+
+                ctx.strokeStyle = "#7f6a28";
+
+                for(let i=0;i<7;i++) {
+                    const seed = x * 7123 + y * 9127 + i * 199;
+                    const gx = 4 + ((seed * 37) % 30);
+                    const gh = 12 + ((seed * 17) % 10);
+
+                    ctx.beginPath();
+
+                    ctx.moveTo(
+                        sx + gx,
+                        sy + 34
+                    );
+
+                    ctx.lineTo(
+                        sx + gx - 2,
+                        sy + 34 - gh
+                    );
+
+                    ctx.stroke();
+                }
+            }
+            else if(tile === SHADOWLAND) {
+
+            ctx.fillStyle = "#2b1d12";
+            ctx.fillRect(sx, sy, TILE, TILE);
+
+            ctx.fillStyle = "rgba(200,120,255,0.12)";
+            ctx.fillRect(sx, sy, TILE, TILE);
+
+
+            for(let i=0;i<10;i++) {
+
+            const seed = x * 719 + y * 1297 + i * 53;
+
+            const px = (seed * 17) % TILE;
+            const py = (seed * 31) % TILE;
+
+            ctx.fillStyle =
+            i % 2
+            ? "rgba(90,55,25,0.45)"
+            : "rgba(45,25,10,0.35)";
+            ctx.fillRect(
+            sx + px,
+            sy + py,
+            4,
+            4
+            );
+            }
+            }
+        }
+    }
+}
+
+function drawHalfSubmerged(
+    img,
+    x,
+    y,
+    width,
+    height,
+    facing = 1
+) {
+
+    const inWater =
+        getTileAt(x, y) === WATER;
+
+    ctx.save();
+
+    ctx.translate(x, y);
+
+    if(facing < 0)
+        ctx.scale(-1, 1);
+
+    // ONLY top half visible in water
+    if(inWater) {
+
+        ctx.beginPath();
+
+        ctx.rect(
+            -width/2,
+            -height/2,
+            width,
+            height * 0.5
+        );
+
+        ctx.clip();
+    }
+
+    ctx.drawImage(
+        img,
+        -width/2,
+        -height/2,
+        width,
+        height
+    );
+
+    ctx.restore();
+}
+
+function drawHologram() {
+
+    const camX = player.x - canvas.width/2;
+    const camY = player.y - canvas.height/2;
+
+    // red-box location inside building
+    const hx = (building.x + 13) * TILE;
+    const hy = (building.y + 10) * TILE;
+
+    const screenX = hx - camX;
+    const screenY = hy - camY;
+
+    ctx.drawImage(
+        Math.floor(Date.now() / 1000) % 2 === 0 ? hologramImg : hologramFlickerImg,
+        screenX - 40,
+        screenY - 60,
+        80,
+        110
+    );
+}
+
+// ── LAB TERMINAL (left wall, vertically centered) ──────────────────────────
+// World position: left wall tile x = building.x, center y = building.y + bh/2
+const LAB_TERMINAL_WORLD_X = building.x * TILE + TILE * 1.7;
+const LAB_TERMINAL_WORLD_Y = (building.y + Math.floor(building.h / 2)) * TILE + TILE / 2;
+const LAB_TERMINAL_INTERACT_DIST = 90; // pixels in world space
+
+function drawLabTerminal() {
+    const camX = player.x - canvas.width / 2;
+    const camY = player.y - canvas.height / 2;
+
+    const sx = LAB_TERMINAL_WORLD_X - camX;
+    const sy = LAB_TERMINAL_WORLD_Y - camY;
+
+    const w = 108;
+    const h = 480;
+
+    ctx.drawImage(labTerminalImg, sx - w / 2, sy - h / 2, w, h);
+}
+
+function drawLabTerminalPopup() {
+    const dist = Math.hypot(
+        player.x - LAB_TERMINAL_WORLD_X,
+        player.y - LAB_TERMINAL_WORLD_Y
+    );
+
+    if (dist > LAB_TERMINAL_INTERACT_DIST) return;
+
+    const msg = hardMode ? [
+        "The coastlings will consume the coast.",
+        "The void hagfish anchored coastal cities",
+        "from the world to the continuum, to feed",
+        "on all life there, from plankton to fish",
+        "to humans, and eventually convert the",
+        "coast to the decaying marsh."
+    ] : [
+        "This lab is abandoned after a breach.",
+        "If you see this, you are likely one of",
+        "the few or the only one alive.",
+        "Be careful. They are out there.",
+        "Do not wander far.",
+        "This place is very dangerous."
+    ];
+
+    const popW = 520;
+    const popH = 190;
+    const popX = canvas.width / 2 - popW / 2;
+    const popY = canvas.height / 2 - popH / 2;
+    const pad = 22;
+
+    // black background
+    ctx.fillStyle = "rgba(0, 0, 0, 0.92)";
+    ctx.beginPath();
+    ctx.roundRect(popX, popY, popW, popH, 10);
+    ctx.fill();
+
+    // light blue border
+    ctx.strokeStyle = "#4dc8ff";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(popX, popY, popW, popH, 10);
+    ctx.stroke();
+
+    // text
+    ctx.fillStyle = "#7dd8ff";
+    ctx.font = "16px 'Courier New', monospace";
+    ctx.textAlign = "center";
+
+    for (let i = 0; i < msg.length; i++) {
+        ctx.fillText(msg[i], canvas.width / 2, popY + pad + 22 + i * 24);
+    }
+
+    ctx.textAlign = "left";
+}
+
+function drawSceneryGrass() {
+
+    const camX = player.x - canvas.width/2;
+    const camY = player.y - canvas.height/2;
+
+    for(const g of sceneryGrass) {
+
+        const x = g.x - camX;
+        const y = g.y - camY;
+
+        // fixed taller grass size
+        ctx.drawImage(
+            grassImg,
+            x - 20,
+            y - 34,
+            88,
+            68
+        );
+    }
+}
+
+function drawWitheredGrass() {
+
+    const camX = player.x - canvas.width/2;
+    const camY = player.y - canvas.height/2;
+
+    for(const g of witheredGrass) {
+
+        const x = g.x - camX;
+        const y = g.y - camY;
+
+        ctx.drawImage(
+            witheredGrassImg,
+            x - 15,
+            y - 34,
+            66,
+            68
+        );
+    }
+}
+
+function drawBowlders() {
+
+    const camX = player.x - canvas.width/2;
+    const camY = player.y - canvas.height/2;
+
+    for(const b of bowlders) {
+
+        const x = b.x - camX;
+        const y = b.y - camY;
+
+        ctx.drawImage(
+            bowlderImg,
+            x - b.size/2,
+            y - b.size/2,
+            b.size,
+            b.size
+        );
+    }
+}
+
+function drawBigBowlders() {
+
+    const camX = player.x - canvas.width/2;
+    const camY = player.y - canvas.height/2;
+
+    for(const b of bigBowlders) {
+
+        const x = b.x - camX;
+        const y = b.y - camY;
+
+        ctx.drawImage(
+            bigBowlderImg,
+            x - b.size/2-20,
+            y - b.size/2,
+            b.size,
+            b.size
+        );
+    }
+}
+function isInsideBigBowlder(px, py) {
+
+    for(const b of bigBowlders) {
+
+        const left = b.x - TILE;
+        const right = b.x + TILE;
+
+        const top = b.y - TILE * 1.5;
+        const bottom = b.y + TILE * 1.5;
+
+        if(
+            px > left &&
+            px < right &&
+            py > top &&
+            py < bottom
+        ) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+function nearBigBowlder(x, y) {
+
+    for(const b of bigBowlders) {
+
+        if(
+            Math.hypot(x - b.x, y - b.y) < 100
+        ) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+for(let i = sceneryGrass.length - 1; i >= 0; i--) {
+
+    if(
+        nearBigBowlder(
+            sceneryGrass[i].x,
+            sceneryGrass[i].y
+        )
+    ) {
+        sceneryGrass.splice(i, 1);
+    }
+}
+
+for(let i = bowlders.length - 1; i >= 0; i--) {
+
+    if(
+        nearBigBowlder(
+            bowlders[i].x,
+            bowlders[i].y
+        )
+    ) {
+        bowlders.splice(i, 1);
+    }
+}
+
+function drawBrokenBoats() {
+
+    const camX = player.x - canvas.width/2;
+    const camY = player.y - canvas.height/2;
+
+    for(const b of brokenBoats) {
+
+        const x = b.x - camX;
+        const y = b.y - camY;
+
+        ctx.drawImage(
+            brokenBoatImg,
+            x - b.size/2,
+            y - b.size/2+7,
+            b.size,
+            b.size * 0.87
+        );
+    }
+}
+
+function drawSwampTrees() {
+    const camX = player.x - canvas.width / 2;
+    const camY = player.y - canvas.height / 2;
+
+    for(const t of swampTrees) {
+        const sx = t.x - camX;
+        const sy = t.y - camY;
+        if(sx < -120 || sx > canvas.width + 120) continue;
+        if(sy < -120 || sy > canvas.height + 120) continue;
+
+        const w = 130;
+        const h = 260; // much taller
+        ctx.drawImage(swampTreeImg, sx - w/2, sy - h, w, h);
+    }
+}
+
+function drawBeachBranches() {
+    const camX = player.x - canvas.width / 2;
+    const camY = player.y - canvas.height / 2;
+
+    for(const b of beachBranches) {
+        const sx = b.x - camX;
+        const sy = b.y - camY;
+        if(sx < -80 || sx > canvas.width + 80) continue;
+        if(sy < -80 || sy > canvas.height + 80) continue;
+
+        const img = b.type === 1 ? branch1Img : branch2Img;
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(b.angle);
+        ctx.drawImage(img, -b.size/2, -b.size/2, b.size, b.size);
+        ctx.restore();
+    }
+}
+
+function drawRiverFlowers() {
+    const camX = player.x - canvas.width / 2;
+    const camY = player.y - canvas.height / 2;
+    const t = Date.now() * 0.002;
+
+    for(const f of riverFlowers) {
+        const sx = f.x - camX;
+        const sy = f.y - camY;
+
+        // cull offscreen
+        if(sx < -120 || sx > canvas.width + 120) continue;
+        if(sy < -120 || sy > canvas.height + 120) continue;
+
+        // pulsing glow — only visible at night (scales with worldDarkness)
+        if(worldDarkness < 0.05) continue; // invisible during full day
+        const glow = 0.55 + 0.45 * Math.sin(t + f.pulse);
+        const nightAlpha = worldDarkness * glow;
+
+        const img = f.type === "blue" ? blueFlowerImg : violetFlowerImg;
+        const size = 56;
+
+        ctx.save();
+        ctx.globalAlpha = nightAlpha;
+        ctx.drawImage(img, sx - size/2, sy - size/2, size, size);
+        ctx.restore();
+    }
+}
+function drawCumberkelps() {
+
+    const camX = player.x - canvas.width/2;
+    const camY = player.y - canvas.height/2;
+
+    for(const k of cumberkelps) {
+
+        const x = k.x - camX;
+        const y = k.y - camY;
+
+        ctx.save();
+
+        ctx.translate(x, y);
+        const stretch =
+        1 + 0.5 * (
+        (Math.sin(k.flipTimer * 0.105) + 1) / 2
+        );
+
+        const height = 104 * stretch;
+
+        ctx.drawImage(
+        cumberkelpImg,
+        -52,
+        -height / 2,
+        104,
+        height
+        );
+
+
+        ctx.restore();
+    }
+}
+
+
+function updateDayNightCycle() {
+
+    // smooth looping darkness
+    worldDarkness =
+        (Math.sin(Date.now() * 0.00004) + 1) / 2;
+
+    // remap:
+    // 0 = bright
+    // 1 = dark
+}
+
+function drawPlayer() {
+
+    const x = canvas.width / 2;
+    const y = canvas.height / 2;
+
+    // shadow
+    if(getTileAt(player.x, player.y) !== WATER && getTileAt(player.x, player.y) !== SWAMP_WATER) {
+    ctx.fillStyle = "rgba(0,0,0,0.25)";
+
+    ctx.beginPath();
+
+    ctx.ellipse(
+        x,
+        y + 24,
+        18,
+        8,
+        0,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+    }
+
+    let img;
+
+    if(ridingJetski) {
+
+    if(playerFacing === "back")
+        img = jetskiFrontImg;
+    else
+        img = jetskiBackImg;
+
+    } else {
+
+    if(playerFacing === "back")
+        img = playerBackImg;
+    else
+        img = playerFrontImg;
+    }
+
+    ctx.save();
+
+    const inQuicksand = getTileAt(player.x, player.y) === QUICKSAND;
+    // sinking: player drifts downward and gets clipped from the bottom up
+    const sinkOffsetY = inQuicksand ? quicksandSink * 38 : 0;
+
+    ctx.translate(x, y + sinkOffsetY);
+
+    if(
+    (getTileAt(player.x, player.y) === WATER ||
+     getTileAt(player.x, player.y) === SWAMP_WATER) &&
+    !ridingJetski
+    ) {
+    ctx.beginPath();
+    ctx.rect(-48, -48, 96, 48);
+    ctx.clip();
+    }
+
+    // quicksand sinking clip: reveal less and less from bottom upward
+    if(inQuicksand) {
+        const spriteH = 96;
+        const visibleH = spriteH * (1 - quicksandSink); // shrinks to 0
+        ctx.beginPath();
+        ctx.rect(-48, -60, 96, visibleH);
+        ctx.clip();
+    }
+
+    if(ridingJetski) {
+
+    ctx.drawImage(
+        img,
+        -35,
+        -55,
+        70,
+        110
+    );
+
+    } else {
+
+    ctx.drawImage(
+        img,
+        -48,
+        -60,
+        96,
+        96
+    );
+    }
+    ctx.restore();
+}
+
+function drawHarpooners() {
+    const camX = player.x - canvas.width/2;
+    const camY = player.y - canvas.height/2;
+
+    for(const h of harpooners) {
+        const sx = h.x - camX;
+        const sy = h.y - camY;
+        if(sx < -160 || sx > canvas.width+160) continue;
+        if(sy < -160 || sy > canvas.height+160) continue;
+
+        ctx.save();
+        ctx.translate(sx, sy);
+        if(h.facing < 0) ctx.scale(-1, 1);
+
+        // shadow
+        if(getTileAt(h.x, h.y) !== SWAMP_WATER && getTileAt(h.x, h.y) !== WATER) {
+            ctx.fillStyle = "rgba(0,0,0,0.3)";
+            ctx.beginPath();
+            ctx.ellipse(0, 38, 18, 8, 0, 0, Math.PI*2);
+            ctx.fill();
+        }
+
+
+        if(getTileAt(h.x, h.y) === SWAMP_WATER || getTileAt(h.x, h.y) === WATER) {
+            ctx.beginPath();
+            ctx.rect(-35, -80, 70, 55);
+            ctx.clip();
+        }
+
+
+        const img = h.aggroed ? harpoonerImg : harpoonerRestImg;
+        ctx.drawImage(img, -35, -80, 70, 110);
+        ctx.restore();
+    }
+}
+
+function drawHarpoons() {
+    const camX = player.x - canvas.width/2;
+    const camY = player.y - canvas.height/2;
+
+    for(const p of harpoons) {
+        const sx = p.x - camX;
+        const sy = p.y - camY;
+        if(sx < -80 || sx > canvas.width+80) continue;
+        if(sy < -80 || sy > canvas.height+80) continue;
+
+        const angle = Math.atan2(p.vy, p.vx);
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(angle);
+        ctx.drawImage(tipImg, -30, -12, 60, 24);
+        ctx.restore();
+    }
+}
+
+function drawHelmet() {
+    if(helmet.collected) return;
+    const camX = player.x - canvas.width/2;
+    const camY = player.y - canvas.height/2;
+    const sx = helmet.x - camX;
+    const sy = helmet.y - camY;
+    ctx.drawImage(helmetImg, sx-35, sy-40, 70, 80);
+}
+
+function drawCoastlings() {
+
+    const camX = player.x - canvas.width/2;
+    const camY = player.y - canvas.height/2;
+
+    for(const c of coastlings) {
+
+        const x = c.x - camX;
+        const y = c.y - camY;
+
+        // determine facing direction
+        const dx = player.x - c.x;
+
+        ctx.save();
+
+        ctx.translate(x, y);
+        if(c.facing < 0)
+            ctx.scale(-1, 1);
+
+        // shadow
+        if(getTileAt(c.x, c.y) !== WATER && getTileAt(c.x, c.y) !== SWAMP_WATER) {
+        ctx.fillStyle = "rgba(0,0,0,0.3)";
+        ctx.beginPath();
+        ctx.ellipse(0, 38, 18, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        }
+
+        // sprite
+        if(getTileAt(c.x, c.y) === WATER || getTileAt(c.x, c.y) === SWAMP_WATER) {
+
+        ctx.beginPath();
+        ctx.rect(-30, -54, 60, 54);
+        ctx.clip();
+        }
+
+        ctx.drawImage(
+        coastlingImg,
+        -30,
+        -54,
+        60,
+        90
+        );
+
+        ctx.restore();
+    }
+}
+
+function drawAdultCoastlings() {
+
+    const camX = player.x - canvas.width/2;
+    const camY = player.y - canvas.height/2;
+
+    for(const a of adultCoastlings) {
+
+        const x = a.x - camX;
+        const y = a.y - camY;
+
+        ctx.save();
+
+        ctx.translate(x, y);
+
+        if(a.facing < 0)
+            ctx.scale(-1, 1);
+
+        if(getTileAt(a.x, a.y) !== WATER && getTileAt(a.x, a.y) !== SWAMP_WATER) {
+
+        ctx.fillStyle = "rgba(0,0,0,0.35)";
+
+        ctx.beginPath();
+
+        ctx.ellipse(
+        0,
+        70,
+        32,
+        12,
+        0,
+        0,
+        Math.PI * 2
+        );
+
+        ctx.fill();
+        }
+        if(getTileAt(a.x, a.y) === WATER || getTileAt(a.x, a.y) === SWAMP_WATER)
+        {
+        ctx.beginPath();
+        ctx.rect(-72, -105, 144, 105);
+        ctx.clip();
+        }
+
+        const sprite =
+        a.aggroed
+        ? adultImg
+        : adultRestImg;
+
+        ctx.drawImage(
+        sprite,
+        -72,
+        -105,
+        144,
+        210
+        );
+
+        ctx.restore();
+    }
+}
+
+function drawFish() {
+
+    const camX = player.x - canvas.width/2;
+    const camY = player.y - canvas.height/2;
+
+    for(const f of fishes) {
+
+        const x = f.x - camX;
+        const y = f.y - camY;
+
+        ctx.save();
+
+        ctx.translate(x, y);
+
+        if(f.dirX < 0)
+            ctx.scale(-1, 1);
+
+        ctx.drawImage(
+            fishImg,
+            -36,
+            -20,
+            72,
+            40
+        );
+
+        ctx.restore();
+    }
+}
+
+function drawCrabs() {
+
+    const camX = player.x - canvas.width/2;
+    const camY = player.y - canvas.height/2;
+
+    for(const c of crabs) {
+
+        if(c.collected)
+            continue;
+
+        const x = c.x - camX;
+        const y = c.y - camY;
+
+        ctx.drawImage(
+            crabImg,
+            x - 28,
+            y - 22,
+            56,
+            44
+        );
+    }
+}
+
+function drawFilters() {
+
+    const camX = player.x - canvas.width/2;
+    const camY = player.y - canvas.height/2;
+
+    for(const f of filters) {
+
+        const x = f.x - camX;
+        const y = f.y - camY;
+
+        ctx.drawImage(
+            filterImg,
+            x - 35,
+            y - 40,
+            70,
+            80
+        );
+    }
+}
+
+function drawWaterBoots() {
+
+    if(waterBoots.collected)
+        return;
+
+    const camX = player.x - canvas.width/2;
+    const camY = player.y - canvas.height/2;
+
+    const x = waterBoots.x - camX;
+    const y = waterBoots.y - camY;
+
+    ctx.drawImage(
+        waterBootsImg,
+        x - 40,
+        y - 40,
+        80,
+        80
+    );
+}
+
+function drawFlippers() {
+
+    if(flippers.collected)
+        return;
+
+    const camX = player.x - canvas.width/2;
+    const camY = player.y - canvas.height/2;
+
+    const x = flippers.x - camX;
+    const y = flippers.y - camY;
+
+    ctx.drawImage(
+        flipperImg,
+        x - 55,
+        y - 25,
+        110,
+        50
+    );
+}
+
+function drawBackpack() {
+
+    if(backpack.collected)
+        return;
+
+    const camX = player.x - canvas.width / 2;
+    const camY = player.y - canvas.height / 2;
+
+    const x = backpack.x - camX;
+    const y = backpack.y - camY;
+
+    ctx.drawImage(
+        backpackImg,
+        x - 40,
+        y - 50,
+        80,
+        100
+    );
+}
+
+function drawBinoculars() {
+
+    if(binoculars.collected)
+        return;
+
+    const camX = player.x - canvas.width/2;
+    const camY = player.y - canvas.height/2;
+
+    const x = binoculars.x - camX;
+    const y = binoculars.y - camY;
+
+    ctx.drawImage(
+        binocularsImg,
+        x - 40,
+        y - 40,
+        80,
+        80
+    );
+}
+
+function drawJetski() {
+
+    if(ridingJetski)
+        return;
+
+    const camX = player.x - canvas.width/2;
+    const camY = player.y - canvas.height/2;
+
+    const x = jetski.x - camX;
+    const y = jetski.y - camY;
+
+    ctx.drawImage(
+        jetskiEmptyImg,
+        x - 37,
+        y - 57,
+        74,
+        113
+    );
+}
+
+function drawHelicopter() {
+
+    if(!helicopter.active)
+        return;
+
+    const camX = player.x - canvas.width / 2;
+    const camY = player.y - canvas.height / 2;
+
+    const x = helicopter.x - camX;
+    const y = helicopter.y - camY;
+
+    ctx.drawImage(
+        helicopterImg,
+        x - 240,
+        y - 160,
+        480,
+        320
+    );
+}
+
+function drawClickers() {
+
+    const camX = player.x - canvas.width/2;
+    const camY = player.y - canvas.height/2;
+
+    for(const c of clickers) {
+
+        const x = c.x - camX;
+        const y = c.y - camY;
+
+        ctx.save();
+
+        ctx.translate(x, y);
+
+        if(c.dirX < 0)
+            ctx.scale(-1, 1);
+
+        ctx.drawImage(
+            c.currentSprite,
+            -96,
+            -108,
+            192,
+            216
+        );
+
+        ctx.restore();
+    }
+}
+
+function drawCoodas() {
+
+    const camX = player.x - canvas.width/2;
+    const camY = player.y - canvas.height/2;
+
+    for(const c of coodas) {
+
+        const x = c.x - camX;
+        const y = c.y - camY;
+
+        ctx.save();
+
+        ctx.translate(x, y);
+
+        if(c.dirX < 0)
+            ctx.scale(-1, 1);
+
+        ctx.drawImage(
+            coodaImg,
+            -80,
+            -80,
+            160,
+            160
+        );
+
+        ctx.restore();
+    }
+}
+
+function drawJellies() {
+
+    const camX = player.x - canvas.width/2;
+    const camY = player.y - canvas.height/2;
+
+    for(const j of jellies) {
+
+        const x = j.x - camX;
+        const y = j.y - camY;
+
+        // changes from full height to 0.6 every second
+        const pulse =
+            Math.sin(j.pulseTimer * 0.1) > 0
+            ? 1
+            : 0.6;
+
+        ctx.drawImage(
+            jellyImg,
+            x - 70,
+            y - (180 * pulse)/2,
+            140,
+            180 * pulse
+        );
+    }
+}
+
+function drawVoomer() {
+
+    const camX = player.x - canvas.width/2;
+    const camY = player.y - canvas.height/2;
+
+    const x = voomer.x - camX;
+    const y = voomer.y - camY;
+
+    ctx.save();
+
+    ctx.translate(x, y);
+
+    if(voomer.facing < 0)
+        ctx.scale(-1, 1);
+
+    ctx.drawImage(
+        voomer.currentSprite,
+        -330,
+        -180,
+        660,
+        360
+    );
+
+    ctx.restore();
+}
+
+function drawViperheads() {
+
+    const camX = player.x - canvas.width/2;
+    const camY = player.y - canvas.height/2;
+
+    for(const v of viperheads) {
+
+        const x = v.x - camX;
+        const y = v.y - camY;
+
+        ctx.save();
+
+        ctx.translate(x, y);
+
+        if(v.facing < 0)
+            ctx.scale(-1, 1);
+
+        ctx.drawImage(
+            viperheadImg,
+            -120,
+            -165,
+            240,
+            270
+        );
+
+        ctx.restore();
+    }
+}
+
+function drawViperAttackEffects() {
+
+    const camX = player.x - canvas.width/2;
+    const camY = player.y - canvas.height/2;
+
+    for(const e of viperAttackEffects) {
+
+        const x = e.x - camX;
+        const y = e.y - camY;
+
+        ctx.drawImage(
+            cumberkelpImg,
+            x - 20,
+            y - 20,
+            40,
+            40
+        );
+    }
+}
+
+
+function drawCircleBar(x, y, radius, value, color, icon) {
+
+    ctx.lineWidth = 10;
+
+    // background
+    ctx.strokeStyle = "#333";
+
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // value arc
+    ctx.strokeStyle = color;
+
+    ctx.beginPath();
+
+    ctx.arc(
+        x,
+        y,
+        radius,
+        -Math.PI / 2,
+        (-Math.PI / 2) + (Math.PI * 2) * (value / 100)
+    );
+
+    ctx.stroke();
+
+    // icon
+    ctx.fillStyle = "white";
+    ctx.font = "22px Arial";
+    ctx.textAlign = "center";
+
+    ctx.fillText(icon, x, y + 8);
+
+    ctx.textAlign = "left";
+
+    // food/water numbers only
+    if(icon !== "♥") {
+
+        ctx.fillStyle = "white";
+        ctx.font = "28px Arial";
+
+        ctx.fillText(
+            Math.floor(value),
+            x + 45,
+            y + 10
+        );
+    }
+}
+
+function drawHUD() {
+    ctx.save();
+    ctx.scale(hudScale, hudScale); // ← added
+    drawCircleBar(50,50,28,(player.hp / player.maxHp) * 100,"#49d14f","♥");
+    ctx.fillStyle = "white";
+    ctx.font = "22px Arial";
+    ctx.fillText(
+    Math.floor(player.hp) + "/" + player.maxHp,
+    95,
+    58
+    );
+
+    drawCircleBar(50,125,28,player.food,"#d8b227","🐟");
+
+    drawCircleBar(50,200,28,player.water,"#3ca4ff","💧");
+    drawUpgradeIcons();
+    ctx.restore()
+}
+
+function drawScore() {
+
+    ctx.fillStyle = "white";
+    ctx.font = "28px Arial";
+
+    ctx.textAlign = "center";
+
+    // after
+    ctx.save();
+    ctx.scale(hudScale, hudScale);
+    ctx.fillText("Score: " + survivalScore, canvas.width / 2 / hudScale, (canvas.height - 30) / hudScale);
+    ctx.restore();
+
+    ctx.textAlign = "left";
+}
+
+function drawDarknessOverlay() {
+
+    // convert darkness amount into opacity
+    const alpha = worldDarkness * 0.88;
+
+    ctx.fillStyle = `rgba(0,0,20,${alpha})`;
+
+    ctx.fillRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+}
+
+function drawGameOver() {
+
+    if(!isDead) return;
+
+    ctx.fillStyle = "rgba(0,0,0,0.72)";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    ctx.fillStyle = "red";
+    ctx.font = "80px Arial";
+    ctx.textAlign = "center";
+
+    ctx.fillText(
+        "YOU DIED",
+        canvas.width/2,
+        canvas.height/2 - 20
+    );
+
+    ctx.fillStyle = "white";
+    ctx.font = "34px Arial";
+
+    ctx.fillText(
+    "Score: " + finalScore,
+    canvas.width/2,
+    canvas.height/2 + 25
+    );
+
+    ctx.fillStyle = "white";
+    ctx.font = "28px Arial";
+
+    ctx.fillText(
+        "Press R to Respawn",
+        canvas.width/2,
+        canvas.height/2 + 70
+    );
+
+    ctx.font = "18px Arial";
+
+    ctx.fillText(
+        "Respawn at center of map",
+        canvas.width/2,
+        canvas.height/2 + 105
+    );
+
+    ctx.textAlign = "left";
+}
+function movePlayerToSafeSpot() {
+
+    // if stuck inside a big bowlder,
+    // move player 2 tiles to the right
+    if(isInsideBigBowlder(player.x, player.y)) {
+
+        player.x += TILE * 2;
+    }
+}
+
+function respawnPlayer() {
+
+    player.x = (80 + 80) * TILE;
+    player.y = (80 + 80) * TILE;
+
+    // safety correction
+    movePlayerToSafeSpot();
+
+    // respawn with upgraded max hp
+    player.hp = player.maxHp;
+
+    player.food = 50;
+    player.water = 50;
+
+    survivalScore = 0;
+
+    isDead = false;
+
+    // Reset hagfish survival timer on player death
+    if(voidHagfishActive) {
+        hagfishSurviveFrames = 0;
+    }
+}
+
+
+function drawLighthouseBeam() {
+    const camX = player.x - canvas.width / 2;
+    const camY = player.y - canvas.height / 2;
+
+    // lighthouse world center in pixels
+    const lx = LIGHTHOUSE.cx * TILE + TILE / 2 - camX;
+    const ly = LIGHTHOUSE.cy * TILE + TILE / 2 - camY;
+
+    const beamLength = 900;
+    const beamWidth  = 0.13; // radians, ~7 degrees
+
+    ctx.save();
+    ctx.translate(lx, ly);
+    ctx.rotate(lighthouseAngle);
+
+    // beam triangle
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(
+        Math.cos(-beamWidth / 2) * beamLength,
+        Math.sin(-beamWidth / 2) * beamLength
+    );
+    ctx.lineTo(
+        Math.cos( beamWidth / 2) * beamLength,
+        Math.sin( beamWidth / 2) * beamLength
+    );
+    ctx.closePath();
+
+    // white beam fading out
+    const grad = ctx.createLinearGradient(0, 0, beamLength, 0);
+    grad.addColorStop(0,   "rgba(255, 255, 255, 0.55)");
+    grad.addColorStop(0.3, "rgba(255, 255, 255, 0.20)");
+    grad.addColorStop(1,   "rgba(255, 255, 255, 0.0)");
+
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.restore();
+}
+function updatePlasmaStorm() {
+    if(!stormActive) return;
+
+    stormTimer--;
+
+    if(stormTimer <= 0) {
+        stormActive = false;
+        lightningStrikes.length = 0;
+        stormMusic.pause();
+        stormMusic.currentTime = 0;
+        hardMode = true;
+        player.speed *= 1.3; 
+        weaponsUnlocked = true;
+        return;
+    }
+
+    const telegraphCount = lightningStrikes.filter(s => s.phase === "telegraph").length;
+
+    if(telegraphCount < MAX_SIMULTANEOUS_TELEGRAPHS) {
+        const camTileX = Math.floor((player.x - canvas.width  / 2) / TILE);
+        const camTileY = Math.floor((player.y - canvas.height / 2) / TILE);
+        const tilesW   = Math.ceil(canvas.width  / TILE) + 4;
+        const tilesH   = Math.ceil(canvas.height / TILE) + 4;
+        const attempts = Math.ceil(tilesW * tilesH * STRIKE_CHANCE_PER_FRAME * 3);
+
+        for(let i = 0; i < attempts; i++) {
+            if(lightningStrikes.filter(s => s.phase === "telegraph").length >= MAX_SIMULTANEOUS_TELEGRAPHS) break;
+            const tx = camTileX + Math.floor(Math.random() * tilesW) - 2;
+            const ty = camTileY + Math.floor(Math.random() * tilesH) - 2;
+            if(tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) continue;
+            if(lightningStrikes.some(s => s.tx === tx && s.ty === ty)) continue;
+            lightningStrikes.push({ tx, ty, timer: TELEGRAPH_FRAMES, phase: "telegraph" });
+        }
+    }
+
+    for(let i = lightningStrikes.length - 1; i >= 0; i--) {
+        const s = lightningStrikes[i];
+        s.timer--;
+
+        if(s.phase === "telegraph" && s.timer <= 0) {
+            s.phase = "strike";
+            s.timer = BOLT_FRAMES;
+
+            const cx = s.tx * TILE + TILE / 2;
+            const cy = s.ty * TILE + TILE / 2;
+            if(Math.hypot(player.x - cx, player.y - cy) < LIGHTNING_HIT_RADIUS) {
+                player.hp -= LIGHTNING_DAMAGE;
+                takeDamageSound.currentTime = 0;
+                takeDamageSound.play().catch(()=>{});
+                if(player.hp <= 0) {
+                    player.hp = 0;
+                    finalScore = survivalScore;
+                    isDead = true;
+                }
+            }
+        } else if(s.phase === "strike" && s.timer <= 0) {
+            lightningStrikes.splice(i, 1);
+        }
+    }
+}
+
+function updateStormMusic() {
+    if(!stormActive) return;
+    if(!bgMusic.paused)    bgMusic.pause();
+    if(!darkMusic.paused)  darkMusic.pause();
+    if(!seaMusic.paused)   seaMusic.pause();
+    if(!swampMusic.paused) swampMusic.pause();
+    if(stormMusic.paused)  stormMusic.play().catch(()=>{});
+}
+
+function drawPlasmaStorm() {
+    if(!stormActive) return;
+
+    const camX = player.x - canvas.width  / 2;
+    const camY = player.y - canvas.height / 2;
+
+    for(const s of lightningStrikes) {
+        const cx = s.tx * TILE + TILE / 2 - camX;
+        const cy = s.ty * TILE + TILE / 2 - camY;
+
+        if(s.phase === "telegraph") {
+            const pulse = 0.5 + 0.5 * Math.sin(s.timer * 0.5);
+            ctx.save();
+            ctx.strokeStyle = `rgba(255, 80, 220, ${pulse})`;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(cx, cy, TILE * 0.55, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+
+        } else if(s.phase === "strike") {
+            const alpha = s.timer / BOLT_FRAMES;
+            ctx.save();
+            ctx.shadowColor = "#ff44ff";
+            ctx.shadowBlur  = 30;
+
+            // bolt from top of screen to tile
+            ctx.strokeStyle = `rgba(255, 120, 255, ${alpha})`;
+            ctx.lineWidth   = 4 + Math.random() * 3;
+            ctx.beginPath();
+            ctx.moveTo(cx + (Math.random()-0.5)*8, -10);
+            ctx.lineTo(cx + (Math.random()-0.5)*20, cy * 0.5);
+            ctx.lineTo(cx, cy);
+            ctx.stroke();
+
+            // bright core
+            ctx.strokeStyle = `rgba(255, 240, 255, ${alpha * 0.9})`;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(cx, -10);
+            ctx.lineTo(cx, cy);
+            ctx.stroke();
+
+            // impact flash
+            ctx.fillStyle = `rgba(255, 100, 255, ${alpha * 0.5})`;
+            ctx.beginPath();
+            ctx.arc(cx, cy, TILE * 0.7, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+    }
+
+    // pink sky tint
+    const skyAlpha = 0.15 + 0.06 * Math.sin(Date.now() / 300);
+    ctx.fillStyle = `rgba(180, 0, 180, ${skyAlpha})`;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // countdown bar at top
+    ctx.fillStyle = "rgba(255, 0, 255, 0.4)";
+    ctx.fillRect(0, 0, (stormTimer / STORM_DURATION_FRAMES) * canvas.width, 6);
+}
+
+function updateRespawnQueue() {
+    for(let i = respawnQueue.length - 1; i >= 0; i--) {
+        const r = respawnQueue[i];
+        r.timer--;
+        if(r.timer > 0) continue;
+
+        switch(r.type) {
+            case "coastling":
+                coastlings.push({ x: r.x, y: r.y, speed: 1.4, damageCooldown: 0, facing: 1, hp: 200 });
+                break;
+            case "adult":
+                adultCoastlings.push({ x: r.x, y: r.y, speed: 3, damageCooldown: 0, facing: 1, aggroed: false, hp: 500 });
+                break;
+            case "clicker":
+                clickers.push({ x: r.x, y: r.y, dirX: Math.random()<0.5?-1:1, dirY: Math.random()*2-1, speed: 2.2, damageCooldown: 0, flipTimer: 0, currentSprite: clickerImg, hp: 400 });
+                break;
+            case "cooda":
+                coodas.push({ x: r.x, y: r.y, dirX: Math.random()<0.5?-1:1, dirY: Math.random()*2-1, speed: 3.8, damageCooldown: 0, hp: 400 });
+                break;
+            case "viperhead":
+                viperheads.push({ x: r.x, y: r.y, speed: 2.2, facing: 1, attackCooldown: 0, aggroed: false, hp: 1000 });
+                break;
+            case "harpooner":
+                harpooners.push({ x: r.x, y: r.y, speed: 1.8, facing: 1, aggroed: false, fireCooldown: 180, hp: 250 });
+                break;
+            case "voomer":
+                voomer.x = r.x; voomer.y = r.y;
+                voomer.hp = 8000; voomer.damageCooldown = 0;
+                break;
+        }
+        respawnQueue.splice(i, 1);
+    }
+}
+
+function playHitSound() {
+    hitSound.currentTime = 0;
+    hitSound.play().catch(()=>{});
+}
+
+function damageEnemy(e, amount) {
+    e.hp -= amount;
+    if(hardMode) playHitSound();
+}
+
+function updateWhaleRifle() {
+    if(!voomerKilled) return;
+    whaleRifle.visible = true;
+
+    if(!whaleRifle.collected) {
+        const dist = Math.hypot(player.x - whaleRifle.x, player.y - whaleRifle.y);
+        if(dist < 45) {
+            whaleRifleCollected = true;
+            whaleRifle.collected = true;
+        }
+    }
+}
+
+function updateWeapons() {
+    if(!weaponsUnlocked) return;
+
+    // switch weapons
+    if(keys["Digit1"]) selectedWeapon = 1;
+    if(keys["Digit2"]) selectedWeapon = 2;
+    if(keys["Digit3"] && whaleRifleCollected) selectedWeapon = 3;
+
+    tridentAttacking = keys["Space"] && selectedWeapon === 2;
+
+    // helper: all hostile enemies + optional cumberkelps
+    function getAllHostiles(includeCumberkelp) {
+        const arr = [
+            ...coastlings, ...adultCoastlings, ...clickers,
+            ...coodas, ...viperheads, ...harpooners
+        ];
+        if(voomer.hp > 0) arr.push(voomer);
+        if(includeCumberkelp) arr.push(...cumberkelps);
+        return arr;
+    }
+
+    // ── Harpoon Gun ──────────────────────────────────────────────────
+    if(selectedWeapon === 1) {
+        if(harpoonGunCooldown > 0) harpoonGunCooldown--;
+
+        if(keys["Space"] && harpoonGunCooldown <= 0) {
+            let vx = playerFacing === "back" ? 0 : 1;
+            let vy = playerFacing === "back" ? -1 : 0;
+            if(keys["ArrowLeft"]  || keys["KeyA"]) { vx = -1; vy = 0; }
+            if(keys["ArrowRight"] || keys["KeyD"]) { vx =  1; vy = 0; }
+            if(keys["ArrowUp"]    || keys["KeyW"]) { vx =  0; vy = -1; }
+            if(keys["ArrowDown"]  || keys["KeyS"]) { vx =  0; vy =  1; }
+            playerHarpoons.push({ x: player.x, y: player.y, vx: vx*14, vy: vy*14 });
+            harpoonGunCooldown = 40;
+        }
+    }
+
+    // ── Trident ───────────────────────────────────────────────────────
+    if(selectedWeapon === 2) {
+        if(tridentCooldown > 0) tridentCooldown--;
+
+        if(keys["Space"] && tridentCooldown <= 0) {
+            let dirX = 0, dirY = -1;
+            if(keys["ArrowLeft"]  || keys["KeyA"]) { dirX = -1; dirY = 0; }
+            if(keys["ArrowRight"] || keys["KeyD"]) { dirX =  1; dirY = 0; }
+            if(keys["ArrowDown"]  || keys["KeyS"]) { dirX =  0; dirY =  1; }
+
+            const reachPx = TILE * 3;
+            const widthPx = TILE * 0.6;
+            let didHit = false;
+
+            for(const e of getAllHostiles(true)) {
+                const ex = e.x - player.x;
+                const ey = e.y - player.y;
+                const fwd  =  ex * dirX  + ey * dirY;
+                const side = ex * (-dirY) + ey * dirX;
+                if(fwd >= 0 && fwd <= reachPx && Math.abs(side) <= widthPx) {
+                    damageEnemy(e, 60);
+                    didHit = true;
+                }
+            }
+            tridentCooldown = 60;
+        }
+    }
+
+    // ── Whale Rifle ───────────────────────────────────────────────────
+    if(selectedWeapon === 3 && whaleRifleCollected) {
+        if(whaleRifleCooldown > 0) whaleRifleCooldown--;
+
+        if(keys["Space"] && whaleRifleCooldown <= 0) {
+            let vx = 0, vy = -1;
+            if(keys["ArrowLeft"]  || keys["KeyA"]) { vx = -1; vy = 0; }
+            if(keys["ArrowRight"] || keys["KeyD"]) { vx =  1; vy = 0; }
+            if(keys["ArrowDown"]  || keys["KeyS"]) { vx =  0; vy =  1; }
+            playerWhaleBullets.push({ x: player.x, y: player.y, vx: vx*16, vy: vy*16 });
+            whaleRifleCooldown = 60;
+        }
+    }
+
+    // ── Player Harpoon Projectiles ────────────────────────────────────
+    for(let i = playerHarpoons.length - 1; i >= 0; i--) {
+        const p = playerHarpoons[i];
+        p.x += p.vx; p.y += p.vy;
+        if(getTileAt(p.x, p.y) === WALL || isInsideBigBowlder(p.x, p.y)) { playerHarpoons.splice(i, 1); continue; }
+        if(p.x < 0 || p.y < 0 || p.x > MAP_W*TILE || p.y > MAP_H*TILE) { playerHarpoons.splice(i, 1); continue; }
+        let hit = false;
+        for(const e of getAllHostiles(true)) {
+            if(Math.hypot(p.x - e.x, p.y - e.y) < 35) {
+//INSTAKILL VOOMER TEST correct is 30 damage
+                damageEnemy(e, 30);
+                hit = true; break;
+            }
+        }
+        if(hit) playerHarpoons.splice(i, 1);
+    }
+
+    // ── Whale Bullets ─────────────────────────────────────────────────
+    for(let i = playerWhaleBullets.length - 1; i >= 0; i--) {
+        const p = playerWhaleBullets[i];
+        p.x += p.vx; p.y += p.vy;
+        if(getTileAt(p.x, p.y) === WALL || isInsideBigBowlder(p.x, p.y)) { playerWhaleBullets.splice(i, 1); continue; }
+        if(p.x < 0 || p.y < 0 || p.x > MAP_W*TILE || p.y > MAP_H*TILE) { playerWhaleBullets.splice(i, 1); continue; }
+        let hit = false;
+        for(const e of getAllHostiles(true)) {
+            if(Math.hypot(p.x - e.x, p.y - e.y) < 40) {
+                damageEnemy(e, 100);
+                hit = true; break;
+            }
+        }
+        if(hit) playerWhaleBullets.splice(i, 1);
+    }
+}
+
+function updateVoidHagfish() {
+    if(!voidHagfishActive || !hagfish.active) return;
+
+    // Survival timer
+    hagfishSurviveFrames++;
+
+    // Check win condition: survived 60 seconds
+    if(hagfishSurviveFrames >= HAGFISH_SURVIVE_SECONDS * 60) {
+        // Trigger helicopter ending
+        voidHagfishActive = false;
+        hagfish.active = false;
+        helicopter.active = true;
+        return;
+    }
+
+    // Damage cooldown
+    if(hagfish.damageCooldown > 0) hagfish.damageCooldown--;
+
+    // Charge phase logic
+    if(!hagfishCharging) {
+        // Start a new charge: aim at player's current position
+        const head = hagfish.segments[0];
+        const dx = player.x - head.x;
+        const dy = player.y - head.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        hagfish.chargeDirX = dx / dist;
+        hagfish.chargeDirY = dy / dist;
+        hagfishCharging = true;
+        hagfishChargeTimer = HAGFISH_CHARGE_SECONDS * 60;
+    }
+
+    if(hagfishChargeTimer > 0) {
+        hagfishChargeTimer--;
+
+        // Move head in charge direction
+        const head = hagfish.segments[0];
+        head.x += hagfish.chargeDirX * HAGFISH_SPEED;
+        head.y += hagfish.chargeDirY * HAGFISH_SPEED;
+
+        // Early abort: if head has passed the player (overshot), re-aim immediately.
+        // dot < 0 means the head is now behind the player relative to charge direction.
+        const toPlayerX = player.x - head.x;
+        const toPlayerY = player.y - head.y;
+        const dot = toPlayerX * hagfish.chargeDirX + toPlayerY * hagfish.chargeDirY;
+        const overshootDist = Math.hypot(toPlayerX, toPlayerY);
+        if(dot < 0 && overshootDist > HAGFISH_SEG_SIZE * 6) {
+            hagfishCharging = false;
+            hagfishChargeTimer = 0;
+        }
+
+        // Body segments follow: each segment chases the one in front
+        for(let i = 1; i < hagfish.segments.length; i++) {
+            const seg = hagfish.segments[i];
+            const prev = hagfish.segments[i - 1];
+            const sdx = prev.x - seg.x;
+            const sdy = prev.y - seg.y;
+            const sdist = Math.hypot(sdx, sdy);
+            if(sdist > HAGFISH_SEG_SIZE) {
+                const ratio = (sdist - HAGFISH_SEG_SIZE) / sdist;
+                seg.x += sdx * ratio;
+                seg.y += sdy * ratio;
+            }
+        }
+
+        // Damage check: head does 100, body segments do 50
+        if(hagfish.damageCooldown <= 0) {
+            const head = hagfish.segments[0];
+            const headDist = Math.hypot(player.x - head.x, player.y - head.y);
+            if(headDist < HAGFISH_SEG_SIZE * 0.6) {
+                player.hp -= 100;
+                hagfish.damageCooldown = 60;
+                takeDamageSound.currentTime = 0;
+                takeDamageSound.play();
+                if(player.hp <= 0) {
+                    player.hp = 0;
+                    finalScore = survivalScore;
+                    isDead = true;
+                    // Reset hagfish survival timer on player death
+                    hagfishSurviveFrames = 0;
+                    return;
+                }
+            } else {
+                for(let i = 1; i < hagfish.segments.length; i++) {
+                    const seg = hagfish.segments[i];
+                    const segDist = Math.hypot(player.x - seg.x, player.y - seg.y);
+                    if(segDist < HAGFISH_SEG_SIZE * 0.5) {
+                        player.hp -= 50;
+                        hagfish.damageCooldown = 60;
+                        takeDamageSound.currentTime = 0;
+                        takeDamageSound.play();
+                        if(player.hp <= 0) {
+                            player.hp = 0;
+                            finalScore = survivalScore;
+                            isDead = true;
+                            hagfishSurviveFrames = 0;
+                            return;
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+
+        if(hagfishChargeTimer <= 0) {
+            // Charge ended, start next charge next frame
+            hagfishCharging = false;
+        }
+    }
+}
+
+function drawVoidHagfish() {
+    if(!voidHagfishActive || !hagfish.active) return;
+
+    const camX = player.x - canvas.width / 2;
+    const camY = player.y - canvas.height / 2;
+
+    // Draw body segments back-to-front (so head is on top)
+    for(let i = hagfish.segments.length - 1; i >= 1; i--) {
+        const seg = hagfish.segments[i];
+        const sx = seg.x - camX;
+        const sy = seg.y - camY;
+        ctx.save();
+        // Orient each body segment toward the segment ahead of it
+        const prev = hagfish.segments[i - 1];
+        const angle = Math.atan2(prev.y - seg.y, prev.x - seg.x);
+        ctx.translate(sx, sy);
+        ctx.rotate(angle);
+        ctx.drawImage(hagfishBodyImg, -HAGFISH_SEG_SIZE / 2, -HAGFISH_SEG_SIZE / 2, HAGFISH_SEG_SIZE, HAGFISH_SEG_SIZE);
+        ctx.restore();
+    }
+
+    // Draw head
+    const head = hagfish.segments[0];
+    const hx = head.x - camX;
+    const hy = head.y - camY;
+    ctx.save();
+    const headAngle = Math.atan2(hagfish.chargeDirY, hagfish.chargeDirX);
+    ctx.translate(hx, hy);
+    ctx.rotate(headAngle);
+    ctx.drawImage(hagfishHeadImg, -HAGFISH_SEG_SIZE * 0.7, -HAGFISH_SEG_SIZE * 0.7, HAGFISH_SEG_SIZE * 1.4, HAGFISH_SEG_SIZE * 1.4);
+    ctx.restore();
+
+    // Draw survival countdown HUD at bottom center (above score)
+    ctx.save();
+    ctx.scale(hudScale, hudScale);
+    const secondsLeft = Math.max(0, HAGFISH_SURVIVE_SECONDS - Math.floor(hagfishSurviveFrames / 60));
+    const barW = 320;
+    const barH = 18;
+    const barX = canvas.width / hudScale / 2 - barW / 2;
+    const barY = canvas.height / hudScale - 80;
+    const progress = hagfishSurviveFrames / (HAGFISH_SURVIVE_SECONDS * 60);
+    // Background
+    ctx.fillStyle = "rgba(0,0,0,0.7)";
+    ctx.beginPath(); ctx.roundRect(barX - 8, barY - 30, barW + 16, barH + 40, 8); ctx.fill();
+    // Bar bg
+    ctx.fillStyle = "#330033";
+    ctx.beginPath(); ctx.roundRect(barX, barY, barW, barH, 4); ctx.fill();
+    // Bar fill
+    const pulse = 0.7 + 0.3 * Math.sin(Date.now() * 0.005);
+    ctx.fillStyle = `rgba(180,0,220,${pulse})`;
+    ctx.beginPath(); ctx.roundRect(barX, barY, barW * progress, barH, 4); ctx.fill();
+    // Label
+    ctx.fillStyle = "#dd88ff";
+    ctx.font = "bold 15px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText(`SURVIVE: ${secondsLeft}s`, canvas.width / hudScale / 2, barY - 10);
+    ctx.textAlign = "left";
+    ctx.restore();
+}
+
+function drawHagfishWarning() {
+    if(!voidHagfishActive) return;
+    // Flash "VOID HAGFISH APPROACHES" for the first 3 seconds
+    if(hagfishSurviveFrames > 180) return;
+    const alpha = Math.abs(Math.sin(hagfishSurviveFrames * 0.15));
+    ctx.save();
+    ctx.scale(hudScale, hudScale);
+    ctx.fillStyle = `rgba(200, 0, 255, ${alpha})`;
+    ctx.font = "bold 44px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("⚠ THE VOID HAGFISH AWAKENS ⚠", canvas.width / hudScale / 2, canvas.height / hudScale / 2 - 60);
+    ctx.font = "22px Arial";
+    ctx.fillStyle = `rgba(255,200,255,${alpha})`;
+    ctx.fillText("Survive for 60 seconds...", canvas.width / hudScale / 2, canvas.height / hudScale / 2 - 15);
+    ctx.textAlign = "left";
+    ctx.restore();
+}
+
+function drawHagfishHealthBarEntry() {
+    // not needed — hagfish has no hp
+}
+
+function drawHagfishEnemyBar() {}
+
+function drawHealthBar(x, y, hp, maxHp, barW) {
+    // simple red bar above enemy
+    const barH = 5;
+    const filled = Math.max(0, hp / maxHp) * barW;
+    ctx.fillStyle = "#111";
+    ctx.fillRect(x - barW/2, y, barW, barH);
+    ctx.fillStyle = "#e02020";
+    ctx.fillRect(x - barW/2, y, filled, barH);
+}
+
+function drawEnemyHealthBars() {
+    const camX = player.x - canvas.width / 2;
+    const camY = player.y - canvas.height / 2;
+
+    for(const c of coastlings)
+        drawHealthBar(c.x - camX, c.y - camY - 62, c.hp, 200, 44);
+    for(const a of adultCoastlings)
+        drawHealthBar(a.x - camX, a.y - camY - 115, a.hp, 500, 60);
+    for(const c of clickers)
+        drawHealthBar(c.x - camX, c.y - camY - 44, c.hp, 400, 44);
+    for(const c of coodas)
+        drawHealthBar(c.x - camX, c.y - camY - 44, c.hp, 400, 44);
+    for(const v of viperheads)
+        drawHealthBar(v.x - camX, v.y - camY - 175, v.hp, 1000, 60);
+    for(const h of harpooners)
+        drawHealthBar(h.x - camX, h.y - camY - 80, h.hp, 250, 44);
+    for(const k of cumberkelps)
+        if(k.hp !== undefined) drawHealthBar(k.x - camX, k.y - camY - 60, k.hp, 150, 40);
+    if(voomer.hp > 0 && voomer.hp !== -1)
+        drawHealthBar(voomer.x - camX, voomer.y - camY - 135, voomer.hp, 8000, 120);
+}
+
+function drawWhaleRiflePickup() {
+    if(!voomerKilled || whaleRifle.collected) return;
+    const camX = player.x - canvas.width / 2;
+    const camY = player.y - canvas.height / 2;
+    const x = whaleRifle.x - camX;
+    const y = whaleRifle.y - camY;
+    ctx.drawImage(whaleRifleImg, x - 30, y - 30, 60, 60);
+}
+
+function drawWeapons() {
+    if(!weaponsUnlocked) return;
+
+    const camX = player.x - canvas.width / 2;
+    const camY = player.y - canvas.height / 2;
+
+    // harpoon projectiles
+    for(const p of playerHarpoons) {
+        const angle = Math.atan2(p.vy, p.vx);
+        ctx.save();
+        ctx.translate(p.x - camX, p.y - camY);
+        ctx.rotate(angle);
+        ctx.drawImage(tipImg, -20, -8, 40, 16);
+        ctx.restore();
+    }
+
+    // whale bullets — dark purple/black circle
+    for(const p of playerWhaleBullets) {
+        const sx = p.x - camX;
+        const sy = p.y - camY;
+        ctx.save();
+        const grad = ctx.createRadialGradient(sx, sy, 2, sx, sy, 14);
+        grad.addColorStop(0, "rgba(60,0,80,1)");
+        grad.addColorStop(0.5, "rgba(20,0,40,0.95)");
+        grad.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 14, 0, Math.PI*2);
+        ctx.fill();
+        // dark purple outline
+        ctx.strokeStyle = "rgba(80,0,100,0.8)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    // weapon on player (screen center)
+    const px = canvas.width  / 2;
+    const py = canvas.height / 2;
+
+    if(selectedWeapon === 1) {
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.drawImage(harpoonGunImg, -15, -32, 50, 64);
+        ctx.restore();
+    } else if(selectedWeapon === 2) {
+        ctx.save();
+        ctx.translate(px, py);
+        if(tridentAttacking) ctx.rotate(-Math.PI / 4);
+        ctx.drawImage(tridentImg, -48, -90, 96, 144);
+        ctx.restore();
+    } else if(selectedWeapon === 3) {
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.drawImage(whaleRifleImg, -15, -32, 50, 64);
+        ctx.restore();
+    }
+
+    // HUD slots: top-center, 3 slots
+    ctx.save();
+    ctx.scale(hudScale, hudScale);
+    const slotW = 60, slotH = 60, gap = 8;
+    const totalW = slotW * 3 + gap * 2;
+    const startX = canvas.width / hudScale / 2 - totalW / 2;
+    const slotY  = 10;
+
+    function drawSlot(n, img, label) {
+        const sx = startX + (n-1) * (slotW + gap);
+        ctx.strokeStyle = selectedWeapon === n ? "#fff" : "#555";
+        ctx.lineWidth   = selectedWeapon === n ? 3 : 1.5;
+        ctx.fillStyle   = "rgba(0,0,0,0.55)";
+        ctx.beginPath(); ctx.roundRect(sx, slotY, slotW, slotH, 6); ctx.fill(); ctx.stroke();
+        if(img) ctx.drawImage(img, sx + 6, slotY + 10, slotW - 12, slotH - 20);
+        ctx.fillStyle = selectedWeapon === n ? "#fff" : "#888";
+        ctx.font = "13px Arial"; ctx.textAlign = "center";
+        ctx.fillText(label, sx + slotW/2, slotY + slotH - 4);
+    }
+
+    drawSlot(1, harpoonGunImg, "1");
+    drawSlot(2, tridentImg,    "2");
+    // slot 3: empty or whale rifle
+    if(whaleRifleCollected) {
+        drawSlot(3, whaleRifleImg, "3");
+    } else {
+        // empty locked slot
+        const sx3 = startX + 2 * (slotW + gap);
+        ctx.strokeStyle = "#333";
+        ctx.lineWidth = 1.5;
+        ctx.fillStyle = "rgba(0,0,0,0.35)";
+        ctx.beginPath(); ctx.roundRect(sx3, slotY, slotW, slotH, 6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#444"; ctx.font = "13px Arial"; ctx.textAlign = "center";
+        ctx.fillText("3", sx3 + slotW/2, slotY + slotH - 4);
+    }
+
+    ctx.textAlign = "left";
+    ctx.restore();
+}
+
+function drawPauseOverlay() {
+    ctx.save();
+    ctx.fillStyle = "rgba(0,0,0,0.55)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.textAlign = "center";
+
+    ctx.fillStyle = "rgba(255,255,255,0.95)";
+    ctx.font = "bold 64px Arial";
+    ctx.fillText("PAUSED", canvas.width / 2, canvas.height / 2 - 20);
+
+    ctx.fillStyle = "rgba(200,200,200,0.75)";
+    ctx.font = "22px Arial";
+    ctx.fillText("Press  P  or  ESC  to resume", canvas.width / 2, canvas.height / 2 + 36);
+
+    ctx.textAlign = "left";
+    ctx.restore();
+}
+
+function gameLoop() {
+
+    if(isPaused) {
+        // just re-draw the last frame with the overlay on top, then wait
+        drawPauseOverlay();
+        requestAnimationFrame(gameLoop);
+        return;
+    }
+
+    updatePlasmaStorm();
+    updateStormMusic();
+    updatePlayer();
+
+    updateEnemies();
+    updateHarpooners();
+    updateHarpoons();
+    updateHelmet();
+    updateCumberkelps();
+    updateJellies();
+
+    updateFish();
+
+    updateClickers();
+    updateCoodas();
+
+    updateVoomer();
+    updateViperheads();
+    updateCrabs();
+
+    updateFilters();
+    updateWaterBoots();
+    updateFlippers();
+    updateBackpack();
+    updateJetski();
+    updateBinoculars();
+    updateHelicopter();
+    updateStormTrigger();
+    updateRespawnQueue();
+    updateVoidHagfish();
+    updateWeapons();
+    updateWhaleRifle();
+    checkHelicopterEnding();
+    updateDayNightCycle();
+    lighthouseAngle += 0.012;
+    updateBiomeMusic();
+
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    if(fishFoodCooldown > 0)
+        fishFoodCooldown--;
+
+    drawWorld();
+
+    drawBigBowlders();
+    drawBowlders();
+    drawBrokenBoats();
+    drawBeachBranches();
+    drawRiverFlowers();
+    drawCumberkelps();
+    drawSceneryGrass();
+    drawWitheredGrass();
+    drawFilters();
+    drawWaterBoots();
+    drawFlippers();
+    drawBackpack();
+    drawBinoculars();
+    drawHelicopter();
+    drawHologram();
+    drawLabTerminal();
+    drawViperAttackEffects();
+    drawHarpooners();
+    drawHarpoons();
+    drawSwampTrees();
+    drawHelmet();
+    drawCoastlings();
+    drawAdultCoastlings();
+    drawViperheads();
+    drawJellies();
+    drawVoomer();
+    drawFish();
+    drawClickers();
+    drawCoodas();
+    drawCrabs();
+    drawJetski();
+    drawPlayer();
+    drawEnemyHealthBars();
+    drawVoidHagfish();
+
+    drawLighthouseBeam();
+    drawDarknessOverlay();
+    drawPlasmaStorm();
+    drawHUD();
+    drawWeapons();
+    drawWhaleRiflePickup();
+    drawScore();
+    drawLabTerminalPopup();
+    drawHagfishWarning();
+    drawGameOver();
+
+    requestAnimationFrame(gameLoop);
+}
+
+document.getElementById("playBtn").onclick = ()=>{
+    bgMusic.play();
+    document.getElementById("menu").style.display = "none";
+
+    canvas.style.display = "block";
+
+    gameLoop();
+};
+
+document.getElementById("quitBtn").onclick = ()=>{
+
+    window.close();
+
+    document.body.innerHTML = `
+    <div style="
+        background:black;
+        color:white;
+        height:100vh;
+        display:flex;
+        justify-content:center;
+        align-items:center;
+        font-size:50px;
+    ">
+        Coast Keeper Closed
+    </div>
+    `;
+};
+
+</script>
+</body>
+</html>
